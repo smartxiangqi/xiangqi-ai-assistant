@@ -1,5 +1,11 @@
 import Foundation
 
+enum BoardStabilityDecision {
+    case warmingUp(matches: Int, required: Int)
+    case newPosition(fen: String)
+    case unchanged(fen: String)
+}
+
 /// Suppresses transient recognition errors and prevents re-running the engine
 /// for an unchanged position. Feed only fully validated six-field FEN strings.
 final class BoardStabilityTracker {
@@ -13,10 +19,9 @@ final class BoardStabilityTracker {
         self.requiredMatches = max(2, requiredMatches)
     }
 
-    /// Returns a FEN only when the same complete position has been observed
-    /// in the required number of consecutive valid frames, and it differs
-    /// from the last published position.
-    func ingest(validFEN: String) -> String? {
+    /// Reports whether the frame is still stabilizing, a new stable position,
+    /// or the same already-published position.
+    func ingestDecision(validFEN: String) -> BoardStabilityDecision {
         lock.lock()
         defer { lock.unlock() }
 
@@ -27,17 +32,26 @@ final class BoardStabilityTracker {
             candidateCount = 1
         }
 
-        guard candidateCount >= requiredMatches,
-              lastPublishedFEN != validFEN else {
-            return nil
+        guard candidateCount >= requiredMatches else {
+            return .warmingUp(matches: candidateCount, required: requiredMatches)
+        }
+
+        guard lastPublishedFEN != validFEN else {
+            return .unchanged(fen: validFEN)
         }
 
         lastPublishedFEN = validFEN
-        return validFEN
+        return .newPosition(fen: validFEN)
     }
 
-    /// Call when a frame cannot be confidently recognized. This breaks the
-    /// consecutive-frame sequence so a failed frame cannot be skipped over.
+    /// Backwards-compatible helper: returns only newly stable positions.
+    func ingest(validFEN: String) -> String? {
+        if case .newPosition(let fen) = ingestDecision(validFEN: validFEN) {
+            return fen
+        }
+        return nil
+    }
+
     func ingestFailure() {
         lock.lock()
         candidateFEN = nil
@@ -45,7 +59,6 @@ final class BoardStabilityTracker {
         lock.unlock()
     }
 
-    /// Use when a new broadcast/game session begins.
     func reset() {
         lock.lock()
         candidateFEN = nil
