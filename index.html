@@ -99,7 +99,7 @@ let p=board[i];if(selected===null){if(p){selected=i;setStatus('已选中 '+chars
 if(i===selected){selected=null;draw();setStatus('已取消选择。');return}
 history.push(board.slice());board[i]=board[selected];board[selected]=null;selected=null;sync();setStatus('已移动棋子。请注意：当前为局面编辑器，不校验合法走法。')});
 document.getElementById('reset').onclick=()=>{history.push(board.slice());board=initial.slice();selected=null;sync();setStatus('已恢复初始局面。')};
-document.getElementById('undo').onclick=()=>{if(history.length){board=history.pop();selected=null;sync();setStatus('已撤销。'}else setStatus('没有可撤销的操作。')};
+document.getElementById('undo').onclick=()=>{if(history.length){board=history.pop();selected=null;sync();setStatus('已撤销。')}else setStatus('没有可撤销的操作。')};
 document.getElementById('flip').onclick=()=>{flipped=!flipped;draw()};
 document.getElementById('clear').onclick=()=>{history.push(board.slice());board=Array(90).fill(null);sync()};
 document.getElementById('moveMode').onclick=()=>{mode='move';chosen=null;document.getElementById('moveMode').textContent='当前：走棋模式';document.querySelectorAll('.piece-tools button').forEach(b=>b.classList.remove('active'))};
