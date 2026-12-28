@@ -21,7 +21,7 @@ input[type=file]{max-width:100%;font-size:13px}#preview{width:100%;max-height:32
 .engine-status{font-size:13px;color:var(--muted);line-height:1.6;margin:8px 0}.engine-controls{display:flex;gap:8px;flex-wrap:wrap}.engine-controls button{flex:1;min-width:110px}.engine-result{background:#f8f0df;border-radius:12px;padding:12px;margin-top:10px;line-height:1.7;font-size:14px}.engine-result strong{color:#9b3e2e}.engine-metrics{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:6px}#analysisProgress{width:100%;height:7px;accent-color:#9b3e2e}#bestMove{font-size:18px;font-weight:700;color:#9b3e2e} </style>
 </head>
 <body>
-<header><h1>象棋 AI 助手</h1><p>棋盘编辑 · FEN 生成 · 截图导入</p></header>
+<header><h1>象棋 AI 助手</h1><p>本地 Pikafish 分析 · 最佳着法箭头 · 棋盘编辑</p></header>
 <main>
 <div class="layout">
 <section class="card">
@@ -85,16 +85,16 @@ input[type=file]{max-width:100%;font-size:13px}#preview{width:100%;max-height:32
 const canvas=document.getElementById('board'),ctx=canvas.getContext('2d');
 const chars={r:'車',n:'馬',b:'相',a:'仕',k:'帥',c:'炮',p:'兵',R:'車',N:'馬',B:'象',A:'士',K:'將',C:'砲',P:'卒'};
 const initial=[
-'R','N','B','A','K','A','B','N','R',
+'r','n','b','a','k','a','b','n','r',
 null,null,null,null,null,null,null,null,null,
-null,'C',null,null,null,null,null,'C',null,
-'P',null,'P',null,'P',null,'P',null,'P',
-null,null,null,null,null,null,null,null,null,
-null,null,null,null,null,null,null,null,null,
-'p',null,'p',null,'p',null,'p',null,'p',
 null,'c',null,null,null,null,null,'c',null,
+'p',null,'p',null,'p',null,'p',null,'p',
 null,null,null,null,null,null,null,null,null,
-'r','n','b','a','k','a','b','n','r'];
+null,null,null,null,null,null,null,null,null,
+'P',null,'P',null,'P',null,'P',null,'P',
+null,'C',null,null,null,null,null,'C',null,
+null,null,null,null,null,null,null,null,null,
+'R','N','B','A','K','A','B','N','R'];
 let board=initial.slice(),selected=null,mode='move',chosen=null,flipped=false,history=[];
 const names=[['r','黑車'],['n','黑马'],['b','黑象'],['a','黑士'],['k','黑将'],['c','黑炮'],['p','黑卒'],['R','红车'],['N','红马'],['B','红相'],['A','红仕'],['K','红帅'],['C','红炮'],['P','红兵']];
 const tools=document.getElementById('tools');
