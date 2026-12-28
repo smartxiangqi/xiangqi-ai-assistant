@@ -96,8 +96,23 @@ def validate(root: Path, metadata: Path | None) -> int:
                             errors.append(f"metadata row {row_number}: game_id is empty")
                         elif split in SPLITS:
                             game_splits[game_id].add(split)
-                        if relative and not (root / relative).is_file():
-                            errors.append(f"metadata row {row_number}: file not found: {relative}")
+                        if not relative:
+                            errors.append(f"metadata row {row_number}: relative_path is empty")
+                        else:
+                            candidate = (root / relative).resolve()
+                            try:
+                                candidate.relative_to(root.resolve())
+                            except ValueError:
+                                errors.append(f"metadata row {row_number}: path escapes dataset root: {relative}")
+                            else:
+                                if not candidate.is_file():
+                                    errors.append(f"metadata row {row_number}: file not found: {relative}")
+                                else:
+                                    parts = Path(relative).parts
+                                    if len(parts) < 3 or parts[0] != split or parts[1] != label:
+                                        errors.append(
+                                            f"metadata row {row_number}: label/split do not match file path: {relative}"
+                                        )
             for game_id, split_names in game_splits.items():
                 if len(split_names) > 1:
                     errors.append(
