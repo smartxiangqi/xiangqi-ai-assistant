@@ -8,8 +8,19 @@
 - `App/ FrameInbox.swift`：主 App 前台轮询最新帧，避免重复读取同一文件。
 - `Recognition/ BoardFrameAnalyzer.swift`：Vision 棋盘矩形定位与中文棋子 OCR 的初始识别器，输出候选 FEN。
 
+## 生成与构建
+在 macOS 安装 Xcode 和 XcodeGen 后执行：
+
+\`\`\`bash
+cd ios
+xcodegen generate
+open XiangqiAssistant.xcodeproj
+\`\`\`
+
+仓库已添加 GitHub Actions macOS 模拟器构建工作流；每次提交 iOS 源码后可在 Actions 查看是否通过。模拟器构建通过不等于已在真机签名安装。
+
 ## Xcode 接入步骤
-1. 在 Xcode 创建 iOS App，产品名可设为 XiangqiAssistant，SwiftUI。
+1. 打开生成的 XiangqiAssistant 工程。
 2. File > New > Target，添加 **Broadcast Upload Extension**。
 3. 将本目录 Swift 文件分别加入对应 target：
    - `XiangqiAppGroup.swift` 同时勾选主 App 与 Broadcast Upload Extension。
