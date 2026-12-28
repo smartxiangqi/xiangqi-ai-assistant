@@ -37,10 +37,17 @@ final class BoardRecognitionPipeline {
         completion: @escaping (Result<BoardRecognitionResult, Error>) -> Void
     ) {
         do {
-            let crops = try BoardImageGeometry.allIntersectionCrops(in: rectifiedBoard)
+            let sourceExtent = rectifiedBoard.extent.integral
+            let normalizedBoard = rectifiedBoard
+                .cropped(to: sourceExtent)
+                .transformed(by: CGAffineTransform(
+                    translationX: -sourceExtent.minX,
+                    y: -sourceExtent.minY
+                ))
+            let crops = try BoardImageGeometry.allIntersectionCrops(in: normalizedBoard)
             guard let cgImage = ciContext.createCGImage(
-                rectifiedBoard,
-                from: rectifiedBoard.extent.integral
+                normalizedBoard,
+                from: normalizedBoard.extent.integral
             ) else {
                 throw PieceClassifierError.invalidCrop
             }
