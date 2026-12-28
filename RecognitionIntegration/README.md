@@ -20,7 +20,7 @@ The Swift label mapping is centralized in `XiangqiPieceLabel`.
 - Classification of a supplied crop rectangle.
 - Confidence threshold with explicit failure for low-confidence predictions.
 - Explicit distinction between `empty` and unknown/failed classification.
-- FEN builder requiring exactly 90 square results and exactly one red king and one black king.
+- Four-corner perspective rectification using Vision's quadrilateral observation and Core Image.\n- Generation of 90 intersection-centered crop rectangles in FEN order.\n- Sequential 90-point recognition pipeline with frame-stability gating.\n- FEN builder requiring exactly 90 square results and exactly one red king and one black king.
 - Full six-field FEN output, with side-to-move supplied by the caller.
 
 ## What is not included
@@ -29,7 +29,7 @@ The trained `.mlmodel` is not in this repository yet. A folder tree with 15 clas
 
 Collect real board-intersection crops from the supported Xiangqi apps. Split training/validation by source game or recording session to avoid near-duplicate leakage. Include empty intersections across different board themes, piece designs, lighting, scaling and compression. Keep class names identical to the labels above.
 
-Do not use the whole 9x10 rectangular board-cell crop blindly: Xiangqi pieces sit on line intersections. The caller must first calibrate the four board corners and derive the 9x10 intersection centers, then crop around each center.
+Do not use the whole 9x10 rectangular board-cell crop blindly: Xiangqi pieces sit on line intersections. The caller must first detect the board quadrilateral. `BoardImageGeometry.rectify` performs perspective correction, and `allIntersectionCrops` derives the 90 intersection-centered crops. The pipeline then classifies one crop at a time to limit memory spikes.
 
 ## Runtime integration sequence
 
@@ -45,5 +45,5 @@ Do not use the whole 9x10 rectangular board-cell crop blindly: Xiangqi pieces si
 
 - The current classifier is a model-loading and inference wrapper, not a trained model.
 - The FEN builder checks square count and king counts, not every Xiangqi legality rule.
-- Board detection and perspective calibration are separate steps and are not solved by classification alone.
+- Automatic discovery of the board quadrilateral in arbitrary third-party app frames is not implemented yet; a valid `VNRectangleObservation` must be supplied.\n- The current geometry assumes the rectified image is framed tightly around the outermost 9x10 intersections and oriented Red-at-bottom. Real app screenshots must be used to calibrate margins and orientation.\n- Side-to-move is an external input; the pipeline does not infer whose turn it is.
 - Recognition accuracy must be measured on real captures before claiming live reliability.
