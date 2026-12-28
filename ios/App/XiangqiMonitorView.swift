@@ -110,6 +110,10 @@ struct XiangqiMonitorView: View {
             switch result {
             case .success(let board):
                 recognitionText = "棋盘已稳定识别。\nFEN：\(board.fen)"
+                guard board.shouldAnalyzeEngine else {
+                    engineText = "局面未变化，跳过重复分析。"
+                    return
+                }
                 EngineManager.shared.analyze(fen: board.fen) { engineResult in
                     switch engineResult {
                     case .success(let analysis):
