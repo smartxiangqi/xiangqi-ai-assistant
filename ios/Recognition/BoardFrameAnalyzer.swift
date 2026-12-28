@@ -109,7 +109,11 @@ final class BoardFrameAnalyzer {
             request.maximumAspectRatio = 1.2
             request.minimumSize = 0.2
             request.maximumObservations = 12
-            try? VNImageRequestHandler(cgImage: image).perform([request])
+            do {
+                try VNImageRequestHandler(cgImage: image).perform([request])
+            } catch {
+                continuation.resume(throwing: error)
+            }
         }
     }
 
