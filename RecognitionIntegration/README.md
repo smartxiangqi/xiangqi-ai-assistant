@@ -20,7 +20,7 @@ The Swift label mapping is centralized in `XiangqiPieceLabel`.
 - Classification of a supplied crop rectangle.
 - Confidence threshold with explicit failure for low-confidence predictions.
 - Explicit distinction between `empty` and unknown/failed classification.
-- Four-corner perspective rectification using Vision's quadrilateral observation and Core Image.\n- Generation of 90 intersection-centered crop rectangles in FEN order.\n- Sequential 90-point recognition pipeline with frame-stability gating.\n- FEN builder requiring exactly 90 square results and exactly one red king and one black king.
+- Heuristic first-pass board quadrilateral detection with Vision rectangle requests.\n- Four-corner perspective rectification using Vision's quadrilateral observation and Core Image.\n- Generation of 90 intersection-centered crop rectangles in FEN order.\n- Sequential 90-point recognition pipeline with frame-stability gating.\n- FEN builder requiring exactly 90 square results and exactly one red king and one black king.
 - Full six-field FEN output, with side-to-move supplied by the caller.
 
 ## What is not included
@@ -45,5 +45,5 @@ Do not use the whole 9x10 rectangular board-cell crop blindly: Xiangqi pieces si
 
 - The current classifier is a model-loading and inference wrapper, not a trained model.
 - The FEN builder checks square count and king counts, not every Xiangqi legality rule.
-- Automatic discovery of the board quadrilateral in arbitrary third-party app frames is not implemented yet; a valid `VNRectangleObservation` must be supplied.\n- The current geometry assumes the rectified image is framed tightly around the outermost 9x10 intersections and oriented Red-at-bottom. Real app screenshots must be used to calibrate margins and orientation.\n- Side-to-move is an external input; the pipeline does not infer whose turn it is.
+- The included Vision rectangle detector is heuristic: it ranks candidates by confidence, area, and an approximate 8:9 bounding-box ratio. It can still select a UI panel or miss unusual board themes; real screenshots and a manual-corner fallback are needed for production reliability.\n- The current geometry assumes the rectified image is framed tightly around the outermost 9x10 intersections and oriented Red-at-bottom. Real app screenshots must be used to calibrate margins and orientation.\n- Side-to-move is an external input; the pipeline does not infer whose turn it is.
 - Recognition accuracy must be measured on real captures before claiming live reliability.
