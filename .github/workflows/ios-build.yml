@@ -1,5 +1,9 @@
 name: iOS source build
 
+concurrency:
+  group: xiangqi-ios-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
   push:
     paths:
@@ -10,10 +14,12 @@ on:
     paths:
       - "ios/**"
       - ".github/workflows/ios-build.yml"
+  workflow_dispatch:
 
 jobs:
   simulator-build:
-    runs-on: macos-15
+    runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -44,6 +50,7 @@ jobs:
 
   dataset-validator-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python
