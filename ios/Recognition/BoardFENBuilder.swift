@@ -22,9 +22,9 @@ enum XiangqiBoardError: LocalizedError {
         case .invalidSideToMove:
             return "行棋方只能是 w 或 b。"
         case .pieceCountExceeded(let piece):
-            return "棋子数量异常：\\(piece)。"
+            return "棋子数量异常：\(piece)。"
         case .kingOutsidePalace(let king):
-            return "\\(king) 不在九宫范围内，棋盘方向或识别结果可能错误。"
+            return "\(king) 不在九宫范围内，棋盘方向或识别结果可能错误。"
         }
     }
 }
@@ -110,11 +110,11 @@ enum XiangqiBoardFENBuilder {
         // After orientation normalization, Red's palace is rows 7...9,
         // Black's palace is rows 0...2; both use files 3...5.
         if let king = redKingSquare,
-           !(7...9).contains(king.row) || !(3...5).contains(king.column) {
+           (!(7...9).contains(king.row) || !(3...5).contains(king.column)) {
             throw XiangqiBoardError.kingOutsidePalace("K")
         }
         if let king = blackKingSquare,
-           !(0...2).contains(king.row) || !(3...5).contains(king.column) {
+           (!(0...2).contains(king.row) || !(3...5).contains(king.column)) {
             throw XiangqiBoardError.kingOutsidePalace("k")
         }
 
