@@ -20,7 +20,7 @@ The Swift label mapping is centralized in `XiangqiPieceLabel`.
 - Classification of a supplied crop rectangle.
 - Confidence threshold with explicit failure for low-confidence predictions.
 - Explicit distinction between `empty` and unknown/failed classification.
-- Heuristic first-pass board quadrilateral detection with Vision rectangle requests.\n- Four-corner perspective rectification using Vision's quadrilateral observation and Core Image.\n- Generation of 90 intersection-centered crop rectangles in FEN order.\n- Sequential 90-point recognition pipeline with frame-stability gating.\n- FEN builder requiring exactly 90 square results and exactly one red king and one black king.
+- End-to-end frame recognition service connecting Vision rectangle detection, Core Image perspective correction, and the piece-classification pipeline.\n- Heuristic first-pass board quadrilateral detection with Vision rectangle requests.\n- Four-corner perspective rectification using Vision's quadrilateral observation and Core Image.\n- Generation of 90 intersection-centered crop rectangles in FEN order.\n- Sequential 90-point recognition pipeline with frame-stability gating.\n- FEN builder requiring exactly 90 square results and exactly one red king and one black king.
 - Full six-field FEN output, with side-to-move supplied by the caller.
 
 ## What is not included
@@ -37,13 +37,13 @@ Do not use the whole 9x10 rectangular board-cell crop blindly: Xiangqi pieces si
 2. Generate 90 intersection-centered crop rectangles.
 3. Classify each crop. Any low-confidence or failed result remains unknown and invalidates that frame; it must not be silently changed to `empty`.
 4. Require stable matching board results across multiple frames.
-5. Determine the real side to move from game state / move tracking.
-6. Build full FEN with `XiangqiBoardFENBuilder`.
-7. Send the full FEN to `EngineManager`.
+5. Feed captured frames through `BoardFrameRecognitionService`; overlapping frames are dropped while one frame is being processed.\n6. Determine the real side to move from game state / move tracking.
+7. Build full FEN with `XiangqiBoardFENBuilder`.
+8. Send the full FEN to `EngineManager`.
 
 ## Important limitations
 
-- The current classifier is a model-loading and inference wrapper, not a trained model.
+- The current classifier is a model-loading and inference wrapper, not a trained model. The model resource must be included in whichever target runs recognition (app or broadcast extension).
 - The FEN builder checks square count and king counts, not every Xiangqi legality rule.
 - The included Vision rectangle detector is heuristic: it ranks candidates by confidence, area, and an approximate 8:9 bounding-box ratio. It can still select a UI panel or miss unusual board themes; real screenshots and a manual-corner fallback are needed for production reliability.\n- The current geometry assumes the rectified image is framed tightly around the outermost 9x10 intersections and oriented Red-at-bottom. Real app screenshots must be used to calibrate margins and orientation.\n- Side-to-move is an external input; the pipeline does not infer whose turn it is.
 - Recognition accuracy must be measured on real captures before claiming live reliability.
