@@ -148,7 +148,7 @@ enum XiangqiMoveNotationFormatter {
         case "A":
             geometryIsSupported = absDX == 1 && absDY == 1
         case "P":
-            geometryIsSupported = (dx == 0 && absDY == 1) || (dy == 0 && absDX == 1 && hasCrossedRiver(from.rank, red: piece.isRed))
+            geometryIsSupported = (dx == 0 && absDY == 1 && isForward) || (dy == 0 && absDX == 1 && hasCrossedRiver(from.rank, red: piece.isRed))
         default:
             geometryIsSupported = false
         }
