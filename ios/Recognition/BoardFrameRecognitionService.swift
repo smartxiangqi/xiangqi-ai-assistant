@@ -28,7 +28,7 @@ final class BoardFrameRecognitionService {
     }
 
     /// manualCorners use normalized Vision coordinates and override detection.
-    func recognize(frame: CIImage, sideToMove: String, manualCorners: BoardQuadrilateral? = nil,
+    func recognize(frame: CIImage, sideToMove: String, manualCorners: BoardQuadrilateral? = nil, redAtBottom: Bool = true,
                    completion: @escaping (Result<BoardRecognitionResult, Error>) -> Void) {
         lock.lock()
         guard !isProcessing else {
@@ -40,7 +40,7 @@ final class BoardFrameRecognitionService {
         lock.unlock()
 
         if let manualCorners {
-            process(frame: frame, corners: manualCorners, sideToMove: sideToMove, completion: completion)
+            process(frame: frame, corners: manualCorners, sideToMove: sideToMove, redAtBottom: redAtBottom, completion: completion)
             return
         }
 
@@ -50,7 +50,7 @@ final class BoardFrameRecognitionService {
             case .success(let observation):
                 do {
                     let corners = try BoardQuadrilateral(observation: observation)
-                    self.process(frame: frame, corners: corners, sideToMove: sideToMove, completion: completion)
+                    self.process(frame: frame, corners: corners, sideToMove: sideToMove, redAtBottom: redAtBottom, completion: completion)
                 } catch { self.fail(error, completion: completion) }
             case .failure(let error): self.fail(error, completion: completion)
             }
@@ -59,10 +59,10 @@ final class BoardFrameRecognitionService {
 
     func resetForNewGame() { stabilityTracker.reset() }
 
-    private func process(frame: CIImage, corners: BoardQuadrilateral, sideToMove: String,
+    private func process(frame: CIImage, corners: BoardQuadrilateral, sideToMove: String, redAtBottom: Bool,
                          completion: @escaping (Result<BoardRecognitionResult, Error>) -> Void) {
         do {
-            let board = try BoardImageGeometry.rectify(image: frame, quadrilateral: corners)
+            let board = try BoardImageGeometry.rectify(image: frame, quadrilateral: corners, redAtBottom: redAtBottom)
             pipeline.recognize(rectifiedBoard: board, sideToMove: sideToMove) { [weak self] result in
                 self?.releaseFrame()
                 completion(result)
