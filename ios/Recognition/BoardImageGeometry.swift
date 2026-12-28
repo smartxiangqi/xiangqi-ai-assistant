@@ -94,7 +94,8 @@ enum BoardImageGeometry {
 
     static func rectify(
         image: CIImage,
-        quadrilateral: BoardQuadrilateral
+        quadrilateral: BoardQuadrilateral,
+        redAtBottom: Bool = true
     ) throws -> CIImage {
         let extent = image.extent.integral
         guard extent.width > 0, extent.height > 0 else {
@@ -130,7 +131,12 @@ enum BoardImageGeometry {
         guard correctedExtent.width > 0, correctedExtent.height > 0 else {
             throw BoardGeometryError.invalidBoardExtent
         }
-        return corrected.cropped(to: correctedExtent)
+        let cropped = corrected.cropped(to: correctedExtent)
+        guard !redAtBottom else { return cropped }
+        // Rotate the corrected board by 180 degrees so FEN rank zero
+        // consistently represents Black's back rank and Red remains at bottom.
+        let rotated = cropped.oriented(forExifOrientation: 3)
+        return rotated.cropped(to: rotated.extent.integral)
     }
 
     /// Returns a crop around one of the 90 line intersections (not square
