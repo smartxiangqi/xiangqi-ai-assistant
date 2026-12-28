@@ -49,11 +49,11 @@ final class BoardRecognitionPipeline {
                     self.recognize(rectifiedBoard: rectified, sideToMove: sideToMove, completion: completion)
                 } catch {
                     self.stabilityTracker.ingestFailure()
-                    completion(.failure(error))
+                    self.callbackQueue.async { completion(.failure(error)) }
                 }
             case .failure(let error):
                 self.stabilityTracker.ingestFailure()
-                completion(.failure(error))
+                self.callbackQueue.async { completion(.failure(error)) }
             }
         }
     }
