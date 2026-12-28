@@ -53,16 +53,16 @@ input[type=file]{max-width:100%;font-size:13px}#preview{width:100%;max-height:32
 <div class="section-title">导入棋盘截图</div>
 <input id="file" type="file" accept="image/*">
 <img id="preview" alt="上传的棋盘截图预览">
-<p class="hint">目前支持导入和查看截图；图片自动识别棋子功能尚未接入。你可以根据截图在上方棋盘手动校正，随后生成 FEN。</p>
+<p class="hint">目前可导入截图作为局面参照；棋子自动识别与跨 App 实时读屏尚未接入。</p>
 </section>
 <section class="card">
 <div class="section-title">AI 分析</div>
-<div class="notice">当前版本已具备棋盘编辑和 FEN 生成功能。Pikafish 引擎尚未接入，因此这里不会伪造最佳走法或局势评分。下一步需要加入可在浏览器运行的象棋引擎文件并实测。</div>
+<div class="notice">引擎就绪后，棋盘局面变化会自动触发重新分析。此网页版本仍需通过截图导入或手动校正局面，不能直接读取其他 App 的屏幕。</div>
 </section>
 
 <section class="card" id="engineCard">
 <div class="section-title">Pikafish AI 实时分析</div>
-<p class="hint">首次启动需要下载约 25 MB 的轻量棋力网络；下载后会由浏览器缓存。分析在本机运行，不会上传棋局。</p>
+<p class="hint">首次启动自动准备本地引擎，下载约 25 MB 棋力网络并校验 SHA-256；之后优先从浏览器缓存读取。分析在本机运行。</p>
 <div class="engine-controls"><button class="btn primary" id="startEngine">启动 AI 引擎</button><button class="btn" id="analyzeNow" disabled>分析当前局面</button><button class="btn" id="stopAnalysis" disabled>停止分析</button><button class="btn" id="sideToggle">当前：红方走</button></div>
 <div class="engine-status" id="engineStatus">引擎尚未启动。请先启动引擎，再分析当前棋盘。</div>
 <progress id="analysisProgress" max="100" value="0" style="display:none"></progress>
@@ -95,7 +95,7 @@ null,null,null,null,null,null,null,null,null,
 null,'C',null,null,null,null,null,'C',null,
 null,null,null,null,null,null,null,null,null,
 'R','N','B','A','K','A','B','N','R'];
-let board=initial.slice(),selected=null,mode='move',chosen=null,flipped=false,history=[];
+let board=initial.slice(),selected=null,mode='move',chosen=null,flipped=false,history=[],sideToMove='w';
 const names=[['r','黑車'],['n','黑马'],['b','黑象'],['a','黑士'],['k','黑将'],['c','黑炮'],['p','黑卒'],['R','红车'],['N','红马'],['B','红相'],['A','红仕'],['K','红帅'],['C','红炮'],['P','红兵']];
 const tools=document.getElementById('tools');
 function draw(){
@@ -112,15 +112,15 @@ function draw(){
  if(selected===rr*9+cc){ctx.beginPath();ctx.arc(px,py,43,0,Math.PI*2);ctx.strokeStyle='#1684d6';ctx.lineWidth=6;ctx.stroke()}
  }
 }
-function toFen(){let rows=[];for(let r=0;r<10;r++){let s='',n=0;for(let c=0;c<9;c++){let p=board[r*9+c];if(!p)n++;else{if(n)s+=n,n=0;s+=p}}if(n)s+=n;rows.push(s)}return rows.join('/')+' w - - 0 1'}
-function sync(){document.getElementById('fen').value=toFen();draw()}
+function toFen(){let rows=[];for(let r=0;r<10;r++){let s='',n=0;for(let c=0;c<9;c++){let p=board[r*9+c];if(!p)n++;else{if(n)s+=n,n=0;s+=p}}if(n)s+=n;rows.push(s)}return rows.join('/')+' '+sideToMove+' - - 0 1'}
+function sync(){document.getElementById('fen').value=toFen();draw();if(window.requestAutoAnalysis)window.requestAutoAnalysis()}
 function setStatus(s){document.getElementById('status').textContent=s}
 function coord(e){const rect=canvas.getBoundingClientRect();let c=Math.round((e.clientX-rect.left)/rect.width*900-90)/90;let r=Math.round((e.clientY-rect.top)/rect.height*1000-50)/100; c=Math.max(0,Math.min(8,c));r=Math.max(0,Math.min(9,r));if(flipped){r=9-r;c=8-c}return r*9+c}
 canvas.addEventListener('pointerdown',e=>{e.preventDefault();let i=coord(e);if(mode==='place'){history.push(board.slice());board[i]=chosen==='erase'?null:chosen;sync();return}
 let p=board[i];if(selected===null){if(p){selected=i;setStatus('已选中 '+chars[p]+'，请选择目标位置。');draw()}else setStatus('请先点击一个棋子。');return}
 if(i===selected){selected=null;draw();setStatus('已取消选择。');return}
-history.push(board.slice());board[i]=board[selected];board[selected]=null;selected=null;sync();setStatus('已移动棋子。请注意：当前为局面编辑器，不校验合法走法。')});
-document.getElementById('reset').onclick=()=>{history.push(board.slice());board=initial.slice();selected=null;sync();setStatus('已恢复初始局面。')};
+history.push(board.slice());board[i]=board[selected];board[selected]=null;selected=null;sideToMove=sideToMove==='w'?'b':'w';sync();setStatus('已移动棋子，行棋方已切换。当前编辑器尚未校验合法走法。')});
+document.getElementById('reset').onclick=()=>{history.push(board.slice());board=initial.slice();selected=null;sideToMove='w';sync();setStatus('已恢复初始局面。')};
 document.getElementById('undo').onclick=()=>{if(history.length){board=history.pop();selected=null;sync();setStatus('已撤销。')}else setStatus('没有可撤销的操作。')};
 document.getElementById('flip').onclick=()=>{flipped=!flipped;draw()};
 document.getElementById('clear').onclick=()=>{history.push(board.slice());board=Array(90).fill(null);sync()};
@@ -128,63 +128,72 @@ document.getElementById('moveMode').onclick=()=>{mode='move';chosen=null;documen
 names.forEach(([p,n])=>{let b=document.createElement('button');b.textContent=chars[p];b.title=n;b.onclick=()=>{mode='place';chosen=p;document.querySelectorAll('.piece-tools button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById('moveMode').textContent='当前：放置 '+n};tools.appendChild(b)});
 let er=document.createElement('button');er.textContent='⌫';er.title='橡皮擦';er.onclick=()=>{mode='place';chosen='erase';document.querySelectorAll('.piece-tools button').forEach(x=>x.classList.remove('active'));er.classList.add('active');document.getElementById('moveMode').textContent='当前：橡皮擦'};tools.appendChild(er);
 document.getElementById('copy').onclick=async()=>{let v=toFen();try{await navigator.clipboard.writeText(v);document.getElementById('fenStatus').textContent='FEN 已复制。'}catch(e){document.getElementById('fen').select();document.getElementById('fenStatus').textContent='请长按选中文本并复制。'}};
-document.getElementById('load').onclick=()=>{let v=document.getElementById('fen').value.trim().split(/\s+/)[0],rows=v.split('/');if(rows.length!==10){document.getElementById('fenStatus').textContent='FEN 格式不正确：需要 10 行。';return}let next=[];for(let row of rows){let a=[];for(let ch of row){if(/[1-9]/.test(ch))a.push(...Array(Number(ch)).fill(null));else if(chars[ch])a.push(ch);else{document.getElementById('fenStatus').textContent='发现无法识别的棋子符号。';return}}if(a.length!==9){document.getElementById('fenStatus').textContent='每一行必须有 9 列。';return}next.push(...a)}history.push(board.slice());board=next;selected=null;sync();document.getElementById('fenStatus').textContent='FEN 已载入。'};
+document.getElementById('load').onclick=()=>{let parts=document.getElementById('fen').value.trim().split(/\s+/),v=parts[0],rows=v.split('/');if(rows.length!==10){document.getElementById('fenStatus').textContent='FEN 格式不正确：需要 10 行。';return}let next=[];for(let row of rows){let a=[];for(let ch of row){if(/[1-9]/.test(ch))a.push(...Array(Number(ch)).fill(null));else if(chars[ch])a.push(ch);else{document.getElementById('fenStatus').textContent='发现无法识别的棋子符号。';return}}if(a.length!==9){document.getElementById('fenStatus').textContent='每一行必须有 9 列。';return}next.push(...a)}history.push(board.slice());board=next;sideToMove=parts[1]==='b'?'b':'w';selected=null;sync();document.getElementById('fenStatus').textContent='FEN 已载入。'};
 document.getElementById('file').onchange=e=>{let f=e.target.files[0];if(!f)return;let img=document.getElementById('preview');img.src=URL.createObjectURL(f);img.style.display='block'};
 sync();document.getElementById('moveMode').textContent='当前：走棋模式';
 </script>
 
 <script type="module">
 const $=id=>document.getElementById(id);
-let engine=null,activeSearch=null,side='w',bestArrow=null;
+let engine=null,activeSearch=null,bestArrow=null,analysisTimer=null,analysisToken=0;
 const release='https://github.com/Maicarons/pikafish-js/releases/download/v1.0.0/';
 const liteNet='https://github.com/Maicarons/pikafish-js/releases/download/networks/pikafish-lite.nnue';
+const liteSha='ac223f6d20e8db0ec0ecf64b8955a834086e3eb329d52908c0730fdfba5dc97f';
+let rules=null;
 function say(s){$('engineStatus').textContent=s}
 function moveCoords(m){if(!m||m.length<4||m==='(none)')return null;const f=m.charCodeAt(0)-97,t=m.charCodeAt(2)-97,fr=9-Number(m[1]),tr=9-Number(m[3]);if([f,t,fr,tr].some(v=>!Number.isInteger(v)||v<0||v>9)||f>8||t>8)return null;return {fr,fc:f,tr,tc:t,text:m}}
-function arrowOnBoard(){bestArrow=null;draw()}
 function renderArrow(){if(!bestArrow)return;const x=c=>90+c*90,y=r=>50+r*100;let a=bestArrow,fr=flipped?9-a.fr:a.fr,fc=flipped?8-a.fc:a.fc,tr=flipped?9-a.tr:a.tr,tc=flipped?8-a.tc:a.tc;ctx.save();ctx.strokeStyle='#1677d2';ctx.fillStyle='#1677d2';ctx.lineWidth=13;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x(fc),y(fr));ctx.lineTo(x(tc),y(tr));ctx.stroke();let ang=Math.atan2(y(tr)-y(fr),x(tc)-x(fc)),len=28;ctx.beginPath();ctx.moveTo(x(tc),y(tr));ctx.lineTo(x(tc)-len*Math.cos(ang-.55),y(tr)-len*Math.sin(ang-.55));ctx.lineTo(x(tc)-len*Math.cos(ang+.55),y(tr)-len*Math.sin(ang+.55));ctx.closePath();ctx.fill();ctx.restore()}
 const originalDraw=draw;
 draw=function(){originalDraw();renderArrow()};
 function fmtScore(s){if(!s)return '—';if(s.type==='mate')return s.value>0?'将死优势（'+s.value+'）':'被将死（'+s.value+'）';return (s.value>0?'+':'')+(s.value/100).toFixed(2)}
+function chineseMove(fen,m){
+ try{if(!rules) return m;const pos=rules.parseFen(fen),move=rules.parseUcci(m);return rules.toChineseNotation(pos,move)}catch(e){return m}
+}
 async function boot(){
  if(engine)return;
- if(!window.crossOriginIsolated||!window.SharedArrayBuffer){say('浏览器跨源隔离尚未就绪。请刷新页面一次；若仍提示此信息，当前托管环境未能启用 COOP/COEP。');return}
- $('startEngine').disabled=true;say('正在载入 Pikafish 引擎模块…');
+ if(!window.crossOriginIsolated||!window.SharedArrayBuffer){say('当前网页尚未启用 iPhone 所需的跨源隔离。正在等待页面重新加载；若持续失败，需要更换托管方式。');$('startEngine').disabled=false;return}
+ $('startEngine').disabled=true;say('正在准备象棋引擎模块…');
  try{
-  const {createEngine}=await import('https://esm.sh/pikafish-js@1.0.0');
-  say('正在初始化引擎并准备下载轻量网络（约 25 MB）…');
+  const [{createEngine},r]=await Promise.all([import('https://esm.sh/pikafish-js@1.0.0'),import('https://esm.sh/@pikafish-js/rules@1.0.0')]);
+  rules=r;
+  say('正在启动 Pikafish，并下载/校验轻量棋力网络…');
+  const base={ 'single-simd':{js:release+'lite-single-simd.pikafish.js',wasm:release+'lite-single-simd.pikafish.wasm'},'single-nosimd':{js:release+'lite-single-nosimd.pikafish.js',wasm:release+'lite-single-nosimd.pikafish.wasm'} };
   engine=await createEngine({
-   build:'single-simd',
-   builds:{'single-simd':{js:release+'lite-single-simd.pikafish.js',wasm:release+'lite-single-simd.pikafish.wasm'}},
-   netUrl:liteNet,
-   netSha256:'ac223f6d20e8db0ec0ecf64b8955a834086e3eb329d52908c0730fdfba5dc97f',
+   build:'auto',builds:base,netUrl:liteNet,netSha256:liteSha,
    workerFactory:()=>new Worker('./pikafish-worker-loader.js'),
    threads:1,hashMB:24,multiPV:1,
-   onNetProgress:({loaded,total,cached})=>{let pct=total?Math.round(loaded/total*100):0;$('analysisProgress').style.display='block';$('analysisProgress').value=pct;say(cached?'正在读取已缓存的棋力网络…':'正在下载棋力网络：'+pct+'%')}
+   onNetProgress:({loaded,total,cached})=>{const pct=total?Math.round(loaded/total*100):0;$('analysisProgress').style.display='block';$('analysisProgress').value=pct;say(cached?'正在读取已缓存的棋力网络…':'正在下载并校验棋力网络：'+pct+'%')}
   });
-  $('analysisProgress').style.display='none';$('analyzeNow').disabled=false;say('引擎已启动：'+engine.info.build+'，单线程模式。现在可以分析棋盘。');$('startEngine').textContent='引擎已启动';
- }catch(e){engine=null;$('startEngine').disabled=false;say('引擎启动失败：'+(e?.message||String(e))+'。可刷新重试；如果是 BUILD_UNAVAILABLE，说明 iPhone 浏览器尚未成功启用跨源隔离。');console.error(e)}
+  $('analysisProgress').style.display='none';$('analyzeNow').disabled=false;$('startEngine').textContent='引擎已启动';say('引擎已就绪：'+engine.info.build+'。棋盘变化后会自动重新分析。');requestAutoAnalysis();
+ }catch(e){engine=null;$('startEngine').disabled=false;say('引擎启动失败：'+(e?.message||String(e))+'。请确认网络可访问后重试。');console.error(e)}
 }
-$('startEngine').onclick=boot;
-$('sideToggle').onclick=()=>{side=side==='w'?'b':'w';$('sideToggle').textContent=side==='w'?'当前：红方走':'当前：黑方走';$('fen').value=toFen().replace(/\s[wb]\s/,' '+side+' ');say('已切换行棋方。请确认当前局面与行棋方一致。')};
-$('analyzeNow').onclick=async()=>{
- if(!engine){say('请先启动引擎。');return}
- if(activeSearch){activeSearch.stop();activeSearch=null}
- const fen=toFen().replace(/\s[wb]\s/,' '+side+' ');
- $('bestMove').textContent='分析中…';$('moveDetail').textContent='引擎正在搜索当前局面。';$('analyzeNow').disabled=true;$('stopAnalysis').disabled=false;bestArrow=null;draw();
+async function analyzeCurrent(token){
+ if(!engine||token!==analysisToken)return;
+ const fen=toFen();
+ $('bestMove').textContent='分析中…';$('moveDetail').textContent='正在搜索当前局面…';$('analyzeNow').disabled=true;$('stopAnalysis').disabled=false;bestArrow=null;draw();
  try{
-  activeSearch=await engine.analyze({fen,depth:18,multiPV:1});
-  for await(const info of activeSearch.updates){
-   $('depthMetric').textContent='深度：'+(info.depth??'—');
-   $('scoreMetric').textContent='评分：'+fmtScore(info.score);
-   $('nodesMetric').textContent='节点：'+(info.nodes??'—');
-   $('timeMetric').textContent='耗时：'+(info.time??'—')+' ms';
-   if(info.pv?.length){let m=moveCoords(info.pv[0]);if(m){bestArrow=m;draw();$('bestMove').textContent=m.text;$('moveDetail').textContent='棋盘蓝色箭头为当前首选着法。坐标格式：起点 → 终点。';}}
+  const handle=await engine.analyze({fen,depth:18,multiPV:1});activeSearch=handle;
+  for await(const info of handle.updates){
+   if(token!==analysisToken)break;
+   $('depthMetric').textContent='深度：'+(info.depth??'—');$('scoreMetric').textContent='评分：'+fmtScore(info.score);$('nodesMetric').textContent='节点：'+(info.nodes??'—');$('timeMetric').textContent='耗时：'+(info.time??'—')+' ms';
+   if(info.pv?.length){const m=moveCoords(info.pv[0]);if(m){bestArrow=m;draw();$('bestMove').textContent=chineseMove(fen,m.text);$('moveDetail').textContent='首选着法：'+m.text+'；蓝色箭头标出起点和目标。'}}
   }
-  const result=await activeSearch.result;const m=moveCoords(result.bestmove);
-  if(m){bestArrow=m;draw();$('bestMove').textContent=m.text;$('moveDetail').textContent='最佳着法已确认：'+m.text+'（蓝色箭头）。';}
-  say('分析完成。想继续时可再次点击“分析当前局面”。');
- }catch(e){say('分析中断或失败：'+(e?.message||String(e)));}finally{activeSearch=null;$('analyzeNow').disabled=false;$('stopAnalysis').disabled=true}
-};
-$('stopAnalysis').onclick=()=>{if(activeSearch){activeSearch.stop();say('已请求停止分析。')}};
+  if(token===analysisToken){const result=await handle.result,m=moveCoords(result.bestmove);if(m){bestArrow=m;draw();$('bestMove').textContent=chineseMove(fen,m.text);$('moveDetail').textContent='最佳着法：'+m.text+'（UCCI 坐标）。';}say('当前局面分析完成。棋盘变化会自动触发下一次分析。')}
+ }catch(e){if(token===analysisToken)say('分析中断：'+(e?.message||String(e)))}
+ finally{if(token===analysisToken){activeSearch=null;$('analyzeNow').disabled=false;$('stopAnalysis').disabled=true}}
+}
+function requestAutoAnalysis(){
+ analysisToken++;const token=analysisToken;
+ if(activeSearch){activeSearch.stop();activeSearch=null}
+ if(analysisTimer)clearTimeout(analysisTimer);
+ if(!engine){say('棋盘已更新；引擎准备完成后自动分析。');return}
+ analysisTimer=setTimeout(()=>analyzeCurrent(token),350);
+}
+window.requestAutoAnalysis=requestAutoAnalysis;
+$('startEngine').onclick=boot;
+$('analyzeNow').onclick=()=>requestAutoAnalysis();
+$('sideToggle').onclick=()=>{sideToMove=sideToMove==='w'?'b':'w';$('sideToggle').textContent=sideToMove==='w'?'当前：红方走':'当前：黑方走';$('fen').value=toFen();requestAutoAnalysis();say('行棋方已切换；正在重新分析。')};
+$('stopAnalysis').onclick=()=>{analysisToken++;if(activeSearch)activeSearch.stop();activeSearch=null;$('analyzeNow').disabled=false;$('stopAnalysis').disabled=true;say('已停止本次分析。')};
+boot();
 </script>
 </body></html>
