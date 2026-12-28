@@ -3,8 +3,11 @@
 import csv
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 
+# Make the tools/ directory importable when unittest discovers tests from the repo root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from validate_xiangqi_dataset import CLASSES, validate
 
 
