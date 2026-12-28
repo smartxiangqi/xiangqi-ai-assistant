@@ -6,6 +6,7 @@ import UIKit
 @MainActor
 final class FrameInbox: ObservableObject {
     @Published private(set) var latestImage: UIImage?
+    @Published private(set) var frameRevision = UUID()
     @Published private(set) var broadcastStatus = "未开始屏幕广播"
     @Published private(set) var lastFrameDate: Date?
     @Published private(set) var errorMessage: String?
@@ -56,6 +57,7 @@ final class FrameInbox: ObservableObject {
             lastSeenTimestamp = timestamp
             lastFrameDate = modified
             latestImage = image
+            frameRevision = UUID()
             errorMessage = nil
         } catch {
             // A missing file is normal before the first broadcast frame arrives.
