@@ -40,3 +40,17 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             CODE_SIGNING_ALLOWED=NO \
             test
+
+  dataset-validator-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check validator syntax
+        run: python -m py_compile tools/validate_xiangqi_dataset.py tools/tests/test_validate_xiangqi_dataset.py
+      - name: Run dataset validator unit tests
+        working-directory: tools/tests
+        run: python -m unittest -v
