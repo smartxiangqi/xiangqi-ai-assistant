@@ -174,10 +174,13 @@ enum BoardImageGeometry {
             height: 2 * verticalRadius * stepY
         ).intersection(extent)
 
-        guard !rect.isNull, !rect.isEmpty else {
+        // CGRect.integral rounds outward. Clip again so edge crops stay inside the image.
+        let pixelAlignedRect = rect.integral.intersection(extent.integral)
+        guard !pixelAlignedRect.isNull, !pixelAlignedRect.isEmpty,
+              pixelAlignedRect.width >= 2, pixelAlignedRect.height >= 2 else {
             throw BoardGeometryError.invalidIntersection(row: row, column: column)
         }
-        return rect.integral
+        return pixelAlignedRect
     }
 
     /// Creates crops in FEN order: top-to-bottom, left-to-right.
