@@ -45,3 +45,13 @@ targets:
         CODE_SIGN_ENTITLEMENTS: BroadcastUpload/BroadcastUpload.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
+  XiangqiAssistantTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: XiangqiAssistant
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.xiangqiassistant.tests
