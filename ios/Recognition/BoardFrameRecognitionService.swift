@@ -3,18 +3,12 @@ import Foundation
 
 enum BoardFrameServiceError: LocalizedError {
     case frameAlreadyProcessing
-
     var errorDescription: String? {
-        switch self {
-        case .frameAlreadyProcessing:
-            return "上一帧棋盘仍在识别，已跳过当前帧。"
-        }
+        switch self { case .frameAlreadyProcessing: return "上一帧棋盘仍在识别，已跳过当前帧。" }
     }
 }
 
-/// Connects screen frames to board detection, perspective correction and
-/// piece classification. The caller supplies side-to-move from a trusted
-/// game-state source; this service never guesses it.
+/// Manual corners, when supplied, take priority over automatic detection.
 final class BoardFrameRecognitionService {
     private let detector: BoardQuadrilateralDetector
     private let pipeline: BoardRecognitionPipeline
@@ -23,77 +17,64 @@ final class BoardFrameRecognitionService {
     private let lock = NSLock()
     private var isProcessing = false
 
-    init(
-        detector: BoardQuadrilateralDetector = BoardQuadrilateralDetector(),
-        classifier: PieceClassifier = .shared,
-        stabilityTracker: BoardStabilityTracker = BoardStabilityTracker(requiredMatches: 3),
-        callbackQueue: DispatchQueue = .main
-    ) {
+    init(detector: BoardQuadrilateralDetector = BoardQuadrilateralDetector(),
+         classifier: PieceClassifier = .shared,
+         stabilityTracker: BoardStabilityTracker = BoardStabilityTracker(requiredMatches: 3),
+         callbackQueue: DispatchQueue = .main) {
         self.detector = detector
         self.stabilityTracker = stabilityTracker
         self.callbackQueue = callbackQueue
-        self.pipeline = BoardRecognitionPipeline(
-            classifier: classifier,
-            stabilityTracker: stabilityTracker,
-            callbackQueue: callbackQueue
-        )
+        self.pipeline = BoardRecognitionPipeline(classifier: classifier, stabilityTracker: stabilityTracker, callbackQueue: callbackQueue)
     }
 
-    /// Call for each captured frame. Frames arriving while another frame is
-    /// being processed are dropped, preventing an unbounded recognition queue.
-    func recognize(
-        frame: CIImage,
-        sideToMove: String,
-        completion: @escaping (Result<BoardRecognitionResult, Error>) -> Void
-    ) {
+    /// manualCorners use normalized Vision coordinates and override detection.
+    func recognize(frame: CIImage, sideToMove: String, manualCorners: BoardQuadrilateral? = nil,
+                   completion: @escaping (Result<BoardRecognitionResult, Error>) -> Void) {
         lock.lock()
         guard !isProcessing else {
             lock.unlock()
-            callbackQueue.async {
-                completion(.failure(BoardFrameServiceError.frameAlreadyProcessing))
-            }
+            callbackQueue.async { completion(.failure(BoardFrameServiceError.frameAlreadyProcessing)) }
             return
         }
         isProcessing = true
         lock.unlock()
 
-        detector.detect(in: frame) { [weak self] detectionResult in
+        if let manualCorners {
+            process(frame: frame, corners: manualCorners, sideToMove: sideToMove, completion: completion)
+            return
+        }
+
+        detector.detect(in: frame) { [weak self] result in
             guard let self else { return }
-            switch detectionResult {
+            switch result {
             case .success(let observation):
                 do {
-                    let board = try BoardImageGeometry.rectify(
-                        image: frame,
-                        observation: observation
-                    )
-                    self.pipeline.recognize(
-                        rectifiedBoard: board,
-                        sideToMove: sideToMove
-                    ) { result in
-                        self.releaseFrame()
-                        completion(result)
-                    }
-                } catch {
-                    self.stabilityTracker.ingestFailure()
-                    self.releaseFrame()
-                    self.callbackQueue.async { completion(.failure(error)) }
-                }
-
-            case .failure(let error):
-                self.stabilityTracker.ingestFailure()
-                self.releaseFrame()
-                self.callbackQueue.async { completion(.failure(error)) }
+                    let corners = try BoardQuadrilateral(observation: observation)
+                    self.process(frame: frame, corners: corners, sideToMove: sideToMove, completion: completion)
+                } catch { self.fail(error, completion: completion) }
+            case .failure(let error): self.fail(error, completion: completion)
             }
         }
     }
 
-    func resetForNewGame() {
-        stabilityTracker.reset()
+    func resetForNewGame() { stabilityTracker.reset() }
+
+    private func process(frame: CIImage, corners: BoardQuadrilateral, sideToMove: String,
+                         completion: @escaping (Result<BoardRecognitionResult, Error>) -> Void) {
+        do {
+            let board = try BoardImageGeometry.rectify(image: frame, quadrilateral: corners)
+            pipeline.recognize(rectifiedBoard: board, sideToMove: sideToMove) { [weak self] result in
+                self?.releaseFrame()
+                completion(result)
+            }
+        } catch { fail(error, completion: completion) }
     }
 
-    private func releaseFrame() {
-        lock.lock()
-        isProcessing = false
-        lock.unlock()
+    private func fail(_ error: Error, completion: @escaping (Result<BoardRecognitionResult, Error>) -> Void) {
+        stabilityTracker.ingestFailure()
+        releaseFrame()
+        callbackQueue.async { completion(.failure(error)) }
     }
+
+    private func releaseFrame() { lock.lock(); isProcessing = false; lock.unlock() }
 }
