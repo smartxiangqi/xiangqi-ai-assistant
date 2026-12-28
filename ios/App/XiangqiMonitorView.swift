@@ -7,6 +7,8 @@ struct XiangqiMonitorView: View {
     @State private var engineText = "等待棋盘识别结果"
     @State private var sideToMove = "w"
     @State private var isAnalyzing = false
+    @State private var showCalibration = false
+    @State private var manualCorners: BoardQuadrilateral?
 
     private let recognizer = BoardFrameRecognitionService()
 
@@ -31,6 +33,30 @@ struct XiangqiMonitorView: View {
                                         .padding()
                                 )
                         }
+                    }
+
+                    HStack(spacing: 10) {
+                        Button {
+                            showCalibration = true
+                        } label: {
+                            Label(manualCorners == nil ? "手动校准棋盘" : "重新校准棋盘", systemImage: "viewfinder")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(inbox.latestImage == nil)
+
+                        Button("恢复自动检测") {
+                            manualCorners = nil
+                            recognizer.resetForNewGame()
+                            recognitionText = "已恢复自动棋盘检测。"
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(manualCorners == nil)
+                    }
+
+                    if manualCorners != nil {
+                        Text("当前使用手动棋盘四角")
+                            .font(.caption)
+                            .foregroundStyle(.green)
                     }
 
                     HStack {
@@ -76,6 +102,21 @@ struct XiangqiMonitorView: View {
             .navigationTitle("象棋屏幕识别")
             .onAppear { inbox.start() }
             .onDisappear { inbox.stop() }
+            .sheet(isPresented: $showCalibration) {
+                if let image = inbox.latestImage {
+                    BoardCalibrationView(
+                        image: image,
+                        onSave: { corners in
+                            manualCorners = corners
+                            recognizer.resetForNewGame()
+                            recognitionText = "手动校准已保存，正在重新识别棋盘…"
+                            showCalibration = false
+                            recognize(image)
+                        },
+                        onCancel: { showCalibration = false }
+                    )
+                }
+            }
             .onChange(of: inbox.frameRevision) { _ in
                 guard let image = inbox.latestImage else { return }
                 recognize(image)
@@ -104,7 +145,8 @@ struct XiangqiMonitorView: View {
         isAnalyzing = true
         recognizer.recognize(
             frame: CIImage(cgImage: cgImage),
-            sideToMove: sideToMove
+            sideToMove: sideToMove,
+            manualCorners: manualCorners
         ) { result in
             isAnalyzing = false
             switch result {
