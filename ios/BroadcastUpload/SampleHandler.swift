@@ -5,11 +5,14 @@ import UniformTypeIdentifiers
 
 final class SampleHandler: RPBroadcastSampleHandler {
     private let frameQueue = DispatchQueue(label: "xiangqi.broadcast.frame-writer", qos: .utility)
+    private let stateLock = NSLock()
     private let ciContext = CIContext(options: [.cacheIntermediates: false])
+
+    // These two values are accessed by ReplayKit's callback and frameQueue.
+    // Protect them because the writer completes on a different queue.
     private var frameCount = 0
     private var isWritingFrame = false
 
-    // Start conservatively. Tune only after measuring battery, heat and OCR latency.
     private let sampleEveryNFrames = 8
     private let maximumImageWidth: CGFloat = 1280
 
@@ -33,22 +36,41 @@ final class SampleHandler: RPBroadcastSampleHandler {
         _ sampleBuffer: CMSampleBuffer,
         with sampleBufferType: RPSampleBufferType
     ) {
-        guard sampleBufferType == .video else { return }
+        guard sampleBufferType == .video,
+              let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
+            return
+        }
 
+        stateLock.lock()
         frameCount += 1
-        guard frameCount % sampleEveryNFrames == 0 else { return }
-        guard !isWritingFrame else { return }
-        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let currentFrame = frameCount
+        let shouldWrite = currentFrame % sampleEveryNFrames == 0 && !isWritingFrame
+        if shouldWrite {
+            isWritingFrame = true
+        }
+        stateLock.unlock()
 
-        isWritingFrame = true
+        // Drop frames while a previous JPEG is being encoded/written.
+        // This is intentional: the consumer needs the newest frame, not a backlog.
+        guard shouldWrite else { return }
+
         let timestamp = Date().timeIntervalSince1970
 
         frameQueue.async { [weak self] in
             guard let self else { return }
-            defer { self.isWritingFrame = false }
+            defer {
+                self.stateLock.lock()
+                self.isWritingFrame = false
+                self.stateLock.unlock()
+            }
 
             autoreleasepool {
                 let source = CIImage(cvPixelBuffer: pixelBuffer)
+                guard source.extent.width > 0 else {
+                    self.writeStatus("invalid_frame_dimensions")
+                    return
+                }
+
                 let scale = min(1.0, self.maximumImageWidth / source.extent.width)
                 let scaled = scale < 1
                     ? source.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
@@ -89,14 +111,14 @@ final class SampleHandler: RPBroadcastSampleHandler {
                         return
                     }
 
-                    // Atomic replacement prevents the app from reading a partially written JPEG.
+                    // Atomic replacement prevents readers from seeing a partial JPEG.
                     try (data as Data).write(to: destination, options: .atomic)
 
                     let metadata: [String: Any] = [
                         "timestamp": timestamp,
                         "width": cgImage.width,
                         "height": cgImage.height,
-                        "frame": self.frameCount
+                        "frame": currentFrame
                     ]
                     let metadataData = try JSONSerialization.data(
                         withJSONObject: metadata,

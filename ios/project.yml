@@ -17,6 +17,7 @@ targets:
       - path: App
         excludes:
           - App.entitlements
+      - path: Recognition
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.xiangqiassistant
