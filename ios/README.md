@@ -1,0 +1,27 @@
+# iOS 原生采集模块（第一阶段）
+
+本目录是独立的 iOS 原生模块，不属于 GitHub Pages 网页。网页版本继续保留在仓库根目录。
+
+## 当前包含
+- `BroadcastUpload/ SampleHandler.swift`：ReplayKit Broadcast Upload Extension，按间隔采集视频帧并原子写入 App Group。
+- `Shared/ XiangqiAppGroup.swift`：主 App 与扩展共用的 App Group 标识及文件名。
+- `App/ FrameInbox.swift`：主 App 前台轮询最新帧，避免重复读取同一文件。
+- `Recognition/ BoardFrameAnalyzer.swift`：Vision 棋盘矩形定位与中文棋子 OCR 的初始识别器，输出候选 FEN。
+
+## Xcode 接入步骤
+1. 在 Xcode 创建 iOS App，产品名可设为 XiangqiAssistant，SwiftUI。
+2. File > New > Target，添加 **Broadcast Upload Extension**。
+3. 将本目录 Swift 文件分别加入对应 target：
+   - `XiangqiAppGroup.swift` 同时勾选主 App 与 Broadcast Upload Extension。
+   - `FrameInbox.swift`、`BoardFrameAnalyzer.swift` 只勾选主 App。
+   - `SampleHandler.swift` 只勾选 Broadcast Upload Extension。
+4. 在主 App 和 Broadcast Upload Extension 的 Signing & Capabilities 中都添加 App Groups，并勾选同一个组。
+5. 把 `XiangqiAppGroup.identifier` 改成你实际启用的 App Group ID（两个 target 必须一致）。
+6. 将 `FrameInbox` 接入主 App 前台界面；收到图像后调用 `BoardFrameAnalyzer.analyze(_:)`。
+7. 在 iPhone 上通过系统屏幕录制按钮长按并选择你的广播扩展，开始广播测试。
+
+## 重要边界
+- ReplayKit 扩展负责采集并共享帧；主 App 通常只能在自己处于前台时轮询和显示结果。
+- iOS 不允许普通 App 任意覆盖 JJ 象棋等其他 App 的界面。ReplayKit 不是跨 App 悬浮窗权限。
+- 当前 OCR 是识别原型：棋盘边界、棋子字形、红黑颜色在不同平台主题/缩放/动画下可能误判。必须用真实截图建立测试集并加入置信度、连续帧校验与人工纠错。
+- 本目录提供 Swift 源码和接入说明，不是已签名、已编译、可直接安装的 IPA/Xcode 工程。需要 macOS + Xcode 完成 target、签名和真机验证。
