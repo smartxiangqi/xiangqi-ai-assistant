@@ -5,6 +5,7 @@ import Foundation
 struct BoardRecognitionResult {
     let fen: String
     let squares: [PieceClassification]
+    let shouldAnalyzeEngine: Bool
 }
 
 /// Runs classification in a controlled sequence. This intentionally avoids
@@ -13,21 +14,49 @@ struct BoardRecognitionResult {
 final class BoardRecognitionPipeline {
     private let classifier: PieceClassifier
     private let stabilityTracker: BoardStabilityTracker
+    private let detector: BoardQuadrilateralDetector
     private let ciContext: CIContext
     private let callbackQueue: DispatchQueue
 
     init(
         classifier: PieceClassifier = .shared,
         stabilityTracker: BoardStabilityTracker = BoardStabilityTracker(),
+        detector: BoardQuadrilateralDetector = BoardQuadrilateralDetector(),
         ciContext: CIContext = CIContext(options: [.useSoftwareRenderer: false]),
         callbackQueue: DispatchQueue = .main
     ) {
         self.classifier = classifier
         self.stabilityTracker = stabilityTracker
+        self.detector = detector
         self.ciContext = ciContext
         self.callbackQueue = callbackQueue
     }
 
+    /// End-to-end first pass: detect a board candidate, rectify its
+    /// perspective, then classify the 90 intersections. Detection is
+    /// heuristic; callers should provide calibrated corners if it fails.
+    func detectAndRecognize(
+        image: CIImage,
+        sideToMove: String,
+        completion: @escaping (Result<BoardRecognitionResult, Error>) -> Void
+    ) {
+        detector.detect(in: image) { [weak self] detection in
+            guard let self else { return }
+            switch detection {
+            case .success(let observation):
+                do {
+                    let rectified = try BoardImageGeometry.rectify(image: image, observation: observation)
+                    self.recognize(rectifiedBoard: rectified, sideToMove: sideToMove, completion: completion)
+                } catch {
+                    self.stabilityTracker.ingestFailure()
+                    completion(.failure(error))
+                }
+            case .failure(let error):
+                self.stabilityTracker.ingestFailure()
+                completion(.failure(error))
+            }
+        }
+    }
     /// The supplied image must already be perspective-corrected and oriented
     /// with Red at the bottom / Black at the top. Side-to-move must come from
     /// a reliable game-state source; it is never guessed from the pixels.
@@ -143,12 +172,14 @@ private final class RecognitionJob {
                 sideToMove: sideToMove
             )
 
-            guard let stableFEN = stabilityTracker.ingest(validFEN: fen) else {
+            switch stabilityTracker.ingestDecision(validFEN: fen) {
+            case .warmingUp:
                 finish(.failure(BoardRecognitionPipelineError.positionNotStable))
-                return
+            case .newPosition(let stableFEN):
+                finish(.success(BoardRecognitionResult(fen: stableFEN, squares: squares, shouldAnalyzeEngine: true)))
+            case .unchanged(let stableFEN):
+                finish(.success(BoardRecognitionResult(fen: stableFEN, squares: squares, shouldAnalyzeEngine: false)))
             }
-
-            finish(.success(BoardRecognitionResult(fen: stableFEN, squares: squares)))
         } catch {
             stabilityTracker.ingestFailure()
             finish(.failure(error))
