@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout this project
         uses: actions/checkout@v4
+      - name: Apply iPhone Chinese app branding
+        run: node scripts/apply-iphone-branding.mjs
       - name: Checkout EngineXQ application source
         uses: actions/checkout@v4
         with:
