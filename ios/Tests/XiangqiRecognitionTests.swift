@@ -45,7 +45,7 @@ final class XiangqiRecognitionTests: XCTestCase {
 
     func testFENBuilderRejectsKingOutsidePalace() {
         var squares = standardKingsBoard()
-        squares[76] = squares[85]
+        squares[58] = squares[85]
         squares[85] = PieceClassification(label: .empty, confidence: 1)
         XCTAssertThrowsError(
             try XiangqiBoardFENBuilder.makeFEN(squares: squares, sideToMove: "w")
