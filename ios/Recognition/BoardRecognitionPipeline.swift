@@ -148,14 +148,15 @@ private final class RecognitionJob {
                 sideToMove: sideToMove
             )
 
-            switch stabilityTracker.ingestDecision(validFEN: fen) {
-            case .warmingUp:
+            guard let decision = stabilityTracker.ingest(validFEN: fen) else {
                 finish(.failure(BoardRecognitionPipelineError.positionNotStable))
-            case .newPosition(let stableFEN):
-                finish(.success(BoardRecognitionResult(fen: stableFEN, squares: squares, shouldAnalyzeEngine: true)))
-            case .unchanged(let stableFEN):
-                finish(.success(BoardRecognitionResult(fen: stableFEN, squares: squares, shouldAnalyzeEngine: false)))
+                return
             }
+            finish(.success(BoardRecognitionResult(
+                fen: decision.fen,
+                squares: squares,
+                shouldAnalyzeEngine: decision.isNewPosition
+            )))
         } catch {
             stabilityTracker.ingestFailure()
             finish(.failure(error))
