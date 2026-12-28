@@ -4,7 +4,7 @@ const patches = [
   {
     path: 'upstream/src/core/i18n/index.ts',
     replacements: [
-      ["    return 'en';\n  }\n  return 'en';", "    return 'zh-CN';\n  }\n  return 'zh-CN';"],
+      ["  return 'en';", "  return 'zh-CN';"],
       ["  fallbackLng: 'en',", "  fallbackLng: 'zh-CN',"],
     ],
   },
