@@ -165,7 +165,7 @@ async function boot(){
  }catch(e){engine=null;$('startEngine').disabled=false;say('引擎启动失败：'+(e?.message||String(e))+'。可刷新重试；如果是 BUILD_UNAVAILABLE，说明 iPhone 浏览器尚未成功启用跨源隔离。');console.error(e)}
 }
 $('startEngine').onclick=boot;
-$('sideToggle').onclick=()=>{side=side==='w'?'b':'w';$('sideToggle').textContent=side==='w'?'当前：红方走':'当前：黑方走';$('fen').value=toFen().replace(/\s[wb]\s/,' '+side+' ');say('已切换行棋方。请确认当前局面与行棋方一致。'};
+$('sideToggle').onclick=()=>{side=side==='w'?'b':'w';$('sideToggle').textContent=side==='w'?'当前：红方走':'当前：黑方走';$('fen').value=toFen().replace(/\s[wb]\s/,' '+side+' ');say('已切换行棋方。请确认当前局面与行棋方一致。')};
 $('analyzeNow').onclick=async()=>{
  if(!engine){say('请先启动引擎。');return}
  if(activeSearch){activeSearch.stop();activeSearch=null}
