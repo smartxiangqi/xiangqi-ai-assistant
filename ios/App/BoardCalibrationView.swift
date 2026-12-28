@@ -1,10 +1,15 @@
 import SwiftUI
 
+struct BoardCalibration {
+    let quadrilateral: BoardQuadrilateral
+    let redAtBottom: Bool
+}
+
 /// Lets the user mark the four outer board corners on a captured frame.
 /// Stored points are normalized in displayed-image coordinates (top-left origin).
 struct BoardCalibrationView: View {
     let image: UIImage
-    let onSave: (BoardQuadrilateral) -> Void
+    let onSave: (BoardCalibration) -> Void
     let onCancel: () -> Void
 
     // Display order: top-left, top-right, bottom-right, bottom-left.
@@ -15,6 +20,7 @@ struct BoardCalibrationView: View {
         CGPoint(x: 0.08, y: 0.92)
     ]
     @State private var validationMessage: String?
+    @State private var redAtBottom = true
 
     var body: some View {
         NavigationView {
@@ -74,9 +80,17 @@ struct BoardCalibrationView: View {
                         .foregroundStyle(.red)
                 }
 
-                Text("校准仅保存四角位置，不会自动判断红黑方向。请确认棋盘红方在下方。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("红方所在方向").font(.headline)
+                    Picker("红方所在方向", selection: $redAtBottom) {
+                        Text("红方在下").tag(true)
+                        Text("红方在上").tag(false)
+                    }
+                    .pickerStyle(.segmented)
+                    Text("请按当前棋盘实际画面选择。选择错误会导致 FEN 方向颠倒。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding()
             .navigationTitle("手动校准棋盘")
@@ -112,7 +126,7 @@ struct BoardCalibrationView: View {
                 bottomRight: CGPoint(x: points[2].x, y: 1 - points[2].y),
                 bottomLeft: CGPoint(x: points[3].x, y: 1 - points[3].y)
             )
-            onSave(quadrilateral)
+            onSave(BoardCalibration(quadrilateral: quadrilateral, redAtBottom: redAtBottom))
         } catch {
             validationMessage = "四个角的位置无效，请重新调整，避免交叉或重叠。"
         }
