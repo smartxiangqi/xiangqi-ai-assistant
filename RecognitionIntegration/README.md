@@ -36,7 +36,7 @@ Do not use the whole 9x10 rectangular board-cell crop blindly: Xiangqi pieces si
 1. Detect and calibrate board geometry.
 2. Generate 90 intersection-centered crop rectangles.
 3. Classify each crop. Any low-confidence or failed result remains unknown and invalidates that frame; it must not be silently changed to `empty`.
-4. Require stable matching board results across multiple frames.
+4. Require stable matching board results across multiple frames; an unchanged stable FEN is reported separately and should not start another engine search.
 5. Feed captured frames through `BoardFrameRecognitionService`; overlapping frames are dropped while one frame is being processed.\n6. Determine the real side to move from game state / move tracking.
 7. Build full FEN with `XiangqiBoardFENBuilder`.
 8. Send the full FEN to `EngineManager`.
