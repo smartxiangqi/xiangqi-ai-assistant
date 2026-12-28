@@ -52,12 +52,22 @@ struct EngineResult {
 final class EngineManager {
     static let shared = EngineManager(transport: nil)
 
-    private let transport: PikafishTransport?
+    private var transport: PikafishTransport?
     private let queue = DispatchQueue(label: "xiangqi.pikafish.engine", qos: .userInitiated)
     private var isStarted = false
 
     init(transport: PikafishTransport?) {
         self.transport = transport
+    }
+
+    /// Install the native C/C++ bridge before the first analysis request.
+    /// Call once during app startup, not while a search is running.
+    func configure(transport: PikafishTransport) {
+        queue.sync {
+            self.transport?.stop()
+            self.transport = transport
+            self.isStarted = false
+        }
     }
 
     /// Analyse one position. The callback is always delivered on the main queue.
