@@ -165,7 +165,7 @@ enum XiangqiMoveNotationFormatter {
             prefix = piece.name + chineseNumber(fileNumber(from.file, red: piece.isRed))
         } else {
             let sameFileRanks = (peers + [from.rank]).sorted()
-            let ordered = piece.isRed ? sameFileRanks : sameFileRanks.reversed()
+            let ordered = piece.isRed ? sameFileRanks : Array(sameFileRanks.reversed())
             guard let index = ordered.firstIndex(of: from.rank) else {
                 throw XiangqiMoveNotationError.unsupportedMovement
             }
