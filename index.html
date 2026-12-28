@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -6,44 +7,20 @@
 <title>象棋AI读屏助手</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#f4f5f7;color:#252525;
- font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif;
-}
-header{
- background:#ed762e;color:white;padding:22px 18px;
- font-size:23px;font-weight:bold;
-}
+html,body{margin:0;background:#f4f5f7;color:#252525;font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif}
+body{overscroll-behavior:none}
+header{background:#ed762e;color:white;padding:22px 18px;font-size:23px;font-weight:bold}
 main{padding:16px;max-width:650px;margin:auto}
-.card{
- background:white;border-radius:17px;padding:18px;
- margin-bottom:15px;box-shadow:0 3px 12px #0000000c;
-}
+.card{background:white;border-radius:17px;padding:18px;margin-bottom:15px;box-shadow:0 3px 12px #0000000c}
 h3{margin:0 0 14px}
-.status{color:#777;font-size:14px}
-button{
- border:0;border-radius:12px;padding:15px;
- font-size:16px;font-weight:bold;cursor:pointer;
-}
-.primary{background:#ed762e;color:white;width:100%}
+.status{color:#777;font-size:14px;line-height:1.7}
+button{border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:bold}
+.primary{background:#ed762e;color:white;width:100%;display:block;text-align:center;padding:15px;border-radius:12px}
 .secondary{background:#fff0e6;color:#d96525;width:100%;margin-top:10px}
-.preview{
- width:100%;min-height:190px;background:#202b39;
- border-radius:12px;display:flex;align-items:center;
- justify-content:center;color:#bdc5d1;overflow:hidden;
-}
-.preview img{width:100%;display:block}
-.result{
- background:#fff4e9;padding:14px;border-radius:12px;
- line-height:2;font-size:15px;
-}
-.float{
- position:fixed;right:15px;bottom:18px;width:205px;
- background:#202b39;color:white;padding:15px;
- border-radius:17px;box-shadow:0 5px 25px #0005;
- z-index:5;resize:both;overflow:auto;min-width:155px;
- max-width:85vw;max-height:65vh;
-}
+.preview{width:100%;background:#202b39;border-radius:12px;overflow:hidden;margin-top:12px}
+canvas{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.result{background:#fff4e9;padding:14px;border-radius:12px;line-height:2;font-size:14px}
+.float{position:fixed;right:15px;bottom:18px;width:205px;background:#202b39;color:white;padding:15px;border-radius:17px;box-shadow:0 5px 25px #0005;z-index:5;resize:both;overflow:auto;min-width:155px;max-width:85vw;max-height:65vh}
 .float strong{color:#ffb77d}
 .float small{color:#c6cfdb}
 .float button{width:100%;margin-top:10px;padding:9px;font-size:13px}
@@ -52,128 +29,128 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 </style>
 </head>
 <body>
-
 <header>♟ 象棋 AI 读屏助手</header>
-
 <main>
- <div class="card">
-  <h3>实时读屏分析</h3>
-  <div class="status" id="status">
-   等待导入棋局画面
-  </div>
-  <br>
-  <div class="preview" id="preview">
-   尚未导入棋局画面
-  </div>
-  <label>
-   <input type="file" accept="image/*" id="photo">
-   <span class="primary">选择棋局截图</span>
-  </label>
- </div>
+<div class="card">
+<h3>棋局画面导入</h3>
+<div class="status" id="status">等待导入棋局截图</div>
+<label>
+<input type="file" accept="image/*" id="photo">
+<span class="primary">选择棋局截图</span>
+</label>
+<div class="preview">
+<canvas id="board"></canvas>
+</div>
+<button class="secondary" id="confirm">确认棋盘区域</button>
+<button class="secondary" id="reset">重新框选</button>
+<p class="status">手指按住棋盘左上角，拖动到右下角后松开。</p>
+</div>
 
- <div class="card">
-  <h3>AI 棋局分析</h3>
-  <div class="result" id="result">
-   <div>当前状态：等待棋盘识别</div>
-   <div>最佳走法：等待 AI 引擎</div>
-   <div>局势评分：暂未计算</div>
-   <div>后续变化：等待分析</div>
-  </div>
-  <button class="secondary" onclick="analyze()">
-   开始分析（界面测试）
-  </button>
- </div>
+<div class="card">
+<h3>棋盘定位结果</h3>
+<div class="result" id="result">等待导入图片和框选棋盘</div>
+</div>
 
- <div class="card">
-  <h3>屏幕共享</h3>
-  <p class="status">
-   后续版本将接入 iOS 屏幕广播扩展，
-   在获得系统授权后读取共享画面。
-  </p>
-  <button class="secondary" onclick="alert('此功能需要后续开发 iOS 原生屏幕广播模块。')">
-   屏幕直播功能（待开发）
-  </button>
- </div>
+<div class="card">
+<h3>AI 棋局分析</h3>
+<div class="result" id="analysis">
+当前状态：等待棋盘定位<br>
+最佳走法：等待棋子识别<br>
+局势评分：暂未计算
+</div>
+<button class="secondary" onclick="analyze()">开始分析</button>
+</div>
 
- <div class="card">
-  <h3>功能规划</h3>
-  <p>✓ 手机适配界面</p>
-  <p>✓ 棋局截图导入与预览</p>
-  <p>✓ 可调整大小的分析窗口</p>
-  <p>○ 自动识别棋盘和棋子</p>
-  <p>○ 中国象棋 AI 引擎</p>
-  <p>○ iPhone 实时屏幕广播</p>
- </div>
+<div class="card">
+<h3>屏幕共享</h3>
+<p class="status">iPhone 实时屏幕共享需要后续开发原生屏幕广播模块。</p>
+<button class="secondary" onclick="alert('屏幕广播模块尚未开发')">屏幕直播功能（待开发）</button>
+</div>
+
+<div class="card">
+<h3>功能进度</h3>
+<p>✓ 手机适配界面</p>
+<p>✓ 棋局截图导入</p>
+<p>✓ 触摸棋盘框选</p>
+<p>○ 自动识别红黑棋子</p>
+<p>○ 自动生成 FEN</p>
+<p>○ 接入象棋 AI 引擎</p>
+<p>○ 实时屏幕广播</p>
+</div>
 </main>
 
 <div class="float" id="floating">
- <strong>♟ AI 分析悬浮窗</strong>
- <p id="floatText">等待棋局画面</p>
- <small>可拖动右下角调整大小</small>
- <button onclick="this.parentElement.style.display='none'">
-  最小化
- </button>
+<strong>♟ AI 分析悬浮窗</strong>
+<p id="floatText">等待棋局画面</p>
+<small>可以拖动和调整大小</small>
+<button id="hideFloat">最小化</button>
 </div>
 
 <footer>象棋 AI 助手 · 开发测试版</footer>
 
 <script>
 const photo=document.getElementById('photo');
+const canvas=document.getElementById('board');
+const ctx=canvas.getContext('2d');
+const statusEl=document.getElementById('status');
+const result=document.getElementById('result');
+const analysis=document.getElementById('analysis');
+const floatText=document.getElementById('floatText');
+
+let img=null;
+let start=null;
+let selection=null;
+let confirmed=false;
+
+function draw(){
+ if(!img)return;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.drawImage(img,0,0,canvas.width,canvas.height);
+ if(!selection)return;
+
+ const r=selection;
+ ctx.strokeStyle=confirmed?'#00e5a0':'#ff4d00';
+ ctx.lineWidth=4;
+ ctx.strokeRect(r.x,r.y,r.w,r.h);
+
+ if(confirmed){
+  ctx.strokeStyle='#00e5a0';
+  ctx.lineWidth=2;
+  for(let i=0;i<9;i++){
+   const x=r.x+r.w*i/8;
+   ctx.beginPath();
+   ctx.moveTo(x,r.y);
+   ctx.lineTo(x,r.y+r.h);
+   ctx.stroke();
+  }
+  for(let i=0;i<10;i++){
+   const y=r.y+r.h*i/9;
+   ctx.beginPath();
+   ctx.moveTo(r.x,y);
+   ctx.lineTo(r.x+r.w,y);
+   ctx.stroke();
+  }
+ }
+}
+
+function getPoint(e){
+ const rect=canvas.getBoundingClientRect();
+ return {
+  x:(e.clientX-rect.left)*canvas.width/rect.width,
+  y:(e.clientY-rect.top)*canvas.height/rect.height
+ };
+}
+
 photo.addEventListener('change',function(){
  const file=this.files[0];
  if(!file)return;
+
  const url=URL.createObjectURL(file);
- const img=document.createElement('img');
- img.src=url;
- const preview=document.getElementById('preview');
- preview.innerHTML='';
- preview.appendChild(img);
- document.getElementById('status').textContent=
- '已导入棋局截图：'+file.name;
- document.getElementById('floatText').textContent=
- '已导入棋局截图，等待识别';
-});
+ const newImg=new Image();
 
-function analyze(){
-  const result = document.getElementById('result');
-  const floatText = document.getElementById('floatText');
-
-  if (!result || !floatText) {
-    alert('分析面板初始化失败，请检查页面元素');
-    return;
-  }
-
-  result.innerHTML = `
-    <div>当前状态：分析功能正常运行</div>
-    <div>最佳走法：等待象棋引擎接入</div>
-    <div>局势评分：等待计算</div>
-    <div>后续变化：等待棋盘识别</div>
-  `;
-
-  floatText.textContent = 'AI 分析界面运行正常';
-  alert('测试成功！分析按钮已经正常运行。');
-}
-
-const panel=document.getElementById('floating');
-let moving=false,dx=0,dy=0;
-
-panel.addEventListener('pointerdown',e=>{
- if(e.target.tagName==='BUTTON')return;
- if(e.clientX>panel.getBoundingClientRect().right-20)return;
- moving=true;
- dx=e.clientX-panel.offsetLeft;
- dy=e.clientY-panel.offsetTop;
- panel.setPointerCapture(e.pointerId);
-});
-panel.addEventListener('pointermove',e=>{
- if(!moving)return;
- panel.style.left=Math.max(0,e.clientX-dx)+'px';
- panel.style.top=Math.max(0,e.clientY-dy)+'px';
- panel.style.right='auto';
- panel.style.bottom='auto';
-});
-panel.addEventListener('pointerup',()=>moving=false);
-panel.addEventListener('pointercancel',()=>moving=false);
-</script>
-</body>
-</html>
+ newImg.onload=()=>{
+  img=newImg;
+  const scale=Math.min(1,1600/img.width);
+  canvas.width=Math.round(img.width*scale);
+  canvas.height=Math.r
+  
