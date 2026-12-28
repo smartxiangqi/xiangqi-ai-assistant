@@ -5,6 +5,7 @@ import Foundation
 struct BoardRecognitionResult {
     let fen: String
     let squares: [PieceClassification]
+    let shouldAnalyzeEngine: Bool
 }
 
 /// Runs classification in a controlled sequence. This intentionally avoids
@@ -147,12 +148,14 @@ private final class RecognitionJob {
                 sideToMove: sideToMove
             )
 
-            guard let stableFEN = stabilityTracker.ingest(validFEN: fen) else {
+            switch stabilityTracker.ingestDecision(validFEN: fen) {
+            case .warmingUp:
                 finish(.failure(BoardRecognitionPipelineError.positionNotStable))
-                return
+            case .newPosition(let stableFEN):
+                finish(.success(BoardRecognitionResult(fen: stableFEN, squares: squares, shouldAnalyzeEngine: true)))
+            case .unchanged(let stableFEN):
+                finish(.success(BoardRecognitionResult(fen: stableFEN, squares: squares, shouldAnalyzeEngine: false)))
             }
-
-            finish(.success(BoardRecognitionResult(fen: stableFEN, squares: squares)))
         } catch {
             stabilityTracker.ingestFailure()
             finish(.failure(error))
