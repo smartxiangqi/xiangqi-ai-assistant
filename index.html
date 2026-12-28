@@ -60,16 +60,17 @@ input[type=file]{max-width:100%;font-size:13px}#preview{width:100%;max-height:32
 </section>
 </main>
 <script>
-// 暂停跨源隔离实验并清理旧 Service Worker，先恢复基础页面。
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then((registrations) => {
-    if (!registrations.length) return;
-    return Promise.all(registrations.map((registration) => registration.unregister()))
-      .then(() => {
-        if (navigator.serviceWorker.controller) location.reload();
-      });
-  }).catch((error) => console.warn('清理旧服务程序失败：', error));
-}
+// GitHub Pages 无法直接设置 COOP/COEP 响应头；用同源 Service Worker 补充隔离头。
+(async function enableCrossOriginIsolation(){
+  if (!('serviceWorker' in navigator) || !window.isSecureContext || window.crossOriginIsolated) return;
+  try {
+    await navigator.serviceWorker.register('./coi-serviceworker.js', { scope: './' });
+    if (!navigator.serviceWorker.controller && !sessionStorage.getItem('xiangqi-coi-reload')) {
+      sessionStorage.setItem('xiangqi-coi-reload', '1');
+      navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    }
+  } catch (error) { console.warn('跨源隔离初始化失败：', error); }
+})();
 
 const canvas=document.getElementById('board'),ctx=canvas.getContext('2d');
 const chars={r:'車',n:'馬',b:'相',a:'仕',k:'帥',c:'炮',p:'兵',R:'車',N:'馬',B:'象',A:'士',K:'將',C:'砲',P:'卒'};
