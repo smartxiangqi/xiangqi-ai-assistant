@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>象棋AI读屏助手</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f4f5f7;color:#252525;
+ font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif;
+}
+header{
+ background:#ed762e;color:white;padding:22px 18px;
+ font-size:23px;font-weight:bold;
+}
+main{padding:16px;max-width:650px;margin:auto}
+.card{
+ background:white;border-radius:17px;padding:18px;
+ margin-bottom:15px;box-shadow:0 3px 12px #0000000c;
+}
+h3{margin:0 0 14px}
+.status{color:#777;font-size:14px}
+button{
+ border:0;border-radius:12px;padding:15px;
+ font-size:16px;font-weight:bold;cursor:pointer;
+}
+.primary{background:#ed762e;color:white;width:100%}
+.secondary{background:#fff0e6;color:#d96525;width:100%;margin-top:10px}
+.preview{
+ width:100%;min-height:190px;background:#202b39;
+ border-radius:12px;display:flex;align-items:center;
+ justify-content:center;color:#bdc5d1;overflow:hidden;
+}
+.preview img{width:100%;display:block}
+.result{
+ background:#fff4e9;padding:14px;border-radius:12px;
+ line-height:2;font-size:15px;
+}
+.float{
+ position:fixed;right:15px;bottom:18px;width:205px;
+ background:#202b39;color:white;padding:15px;
+ border-radius:17px;box-shadow:0 5px 25px #0005;
+ z-index:5;resize:both;overflow:auto;min-width:155px;
+ max-width:85vw;max-height:65vh;
+}
+.float strong{color:#ffb77d}
+.float small{color:#c6cfdb}
+.float button{width:100%;margin-top:10px;padding:9px;font-size:13px}
+input[type=file]{display:none}
+footer{text-align:center;color:#999;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>♟ 象棋 AI 读屏助手</header>
+
+<main>
+ <div class="card">
+  <h3>实时读屏分析</h3>
+  <div class="status" id="status">
+   等待导入棋局画面
+  </div>
+  <br>
+  <div class="preview" id="preview">
+   尚未导入棋局画面
+  </div>
+  <label>
+   <input type="file" accept="image/*" id="photo">
+   <button class="primary">选择棋局截图</button>
+  </label>
+ </div>
+
+ <div class="card">
+  <h3>AI 棋局分析</h3>
+  <div class="result" id="result">
+   <div>当前状态：等待棋盘识别</div>
+   <div>最佳走法：等待 AI 引擎</div>
+   <div>局势评分：暂未计算</div>
+   <div>后续变化：等待分析</div>
+  </div>
+  <button class="secondary" onclick="analyze()">
+   开始分析（界面测试）
+  </button>
+ </div>
+
+ <div class="card">
+  <h3>屏幕共享</h3>
+  <p class="status">
+   后续版本将接入 iOS 屏幕广播扩展，
+   在获得系统授权后读取共享画面。
+  </p>
+  <button class="secondary" onclick="alert('此功能需要后续开发 iOS 原生屏幕广播模块。')">
+   屏幕直播功能（待开发）
+  </button>
+ </div>
+
+ <div class="card">
+  <h3>功能规划</h3>
+  <p>✓ 手机适配界面</p>
+  <p>✓ 棋局截图导入与预览</p>
+  <p>✓ 可调整大小的分析窗口</p>
+  <p>○ 自动识别棋盘和棋子</p>
+  <p>○ 中国象棋 AI 引擎</p>
+  <p>○ iPhone 实时屏幕广播</p>
+ </div>
+</main>
+
+<div class="float" id="floating">
+ <strong>♟ AI 分析悬浮窗</strong>
+ <p id="floatText">等待棋局画面</p>
+ <small>可拖动右下角调整大小</small>
+ <button onclick="this.parentElement.style.display='none'">
+  最小化
+ </button>
+</div>
+
+<footer>象棋 AI 助手 · 开发测试版</footer>
+
+<script>
+const photo=document.getElementById('photo');
+photo.addEventListener('change',function(){
+ const file=this.files[0];
+ if(!file)return;
+ const url=URL.createObjectURL(file);
+ const img=document.createElement('img');
+ img.src=url;
+ const preview=document.getElementById('preview');
+ preview.innerHTML='';
+ preview.appendChild(img);
+ document.getElementById('status').textContent=
+ '已导入棋局截图：'+file.name;
+ document.getElementById('floatText').textContent=
+ '已导入棋局截图，等待识别';
+});
+
+function analyze(){
+ document.getElementById('result').innerHTML=
+ '<div>当前状态：界面测试完成</div>'+
+ '<div>最佳走法：尚未接入棋力引擎</div>'+
+ '<div>局势评分：尚未计算</div>'+
+ '<div>后续变化：等待棋盘识别模块</div>';
+ document.getElementById('floatText').textContent=
+ '界面运行正常，等待接入 AI 引擎';
+}
+
+const panel=document.getElementById('floating');
+let moving=false,dx=0,dy=0;
+
+panel.addEventListener('pointerdown',e=>{
+ if(e.target.tagName==='BUTTON')return;
+ if(e.clientX>panel.getBoundingClientRect().right-20)return;
+ moving=true;
+ dx=e.clientX-panel.offsetLeft;
+ dy=e.clientY-panel.offsetTop;
+ panel.setPointerCapture(e.pointerId);
+});
+panel.addEventListener('pointermove',e=>{
+ if(!moving)return;
+ panel.style.left=Math.max(0,e.clientX-dx)+'px';
+ panel.style.top=Math.max(0,e.clientY-dy)+'px';
+ panel.style.right='auto';
+ panel.style.bottom='auto';
+});
+panel.addEventListener('pointerup',()=>moving=false);
+panel.addEventListener('pointercancel',()=>moving=false);
+</script>
+</body>
+</html>
