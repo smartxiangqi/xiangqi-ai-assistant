@@ -19,6 +19,7 @@ final class BoardFrameRecognitionService {
     private let detector: BoardQuadrilateralDetector
     private let pipeline: BoardRecognitionPipeline
     private let stabilityTracker: BoardStabilityTracker
+    private let callbackQueue: DispatchQueue
     private let lock = NSLock()
     private var isProcessing = false
 
@@ -30,6 +31,7 @@ final class BoardFrameRecognitionService {
     ) {
         self.detector = detector
         self.stabilityTracker = stabilityTracker
+        self.callbackQueue = callbackQueue
         self.pipeline = BoardRecognitionPipeline(
             classifier: classifier,
             stabilityTracker: stabilityTracker,
@@ -47,7 +49,9 @@ final class BoardFrameRecognitionService {
         lock.lock()
         guard !isProcessing else {
             lock.unlock()
-            completion(.failure(BoardFrameServiceError.frameAlreadyProcessing))
+            callbackQueue.async {
+                completion(.failure(BoardFrameServiceError.frameAlreadyProcessing))
+            }
             return
         }
         isProcessing = true
@@ -78,7 +82,7 @@ final class BoardFrameRecognitionService {
             case .failure(let error):
                 self.stabilityTracker.ingestFailure()
                 self.releaseFrame()
-                completion(.failure(error))
+                self.callbackQueue.async { completion(.failure(error)) }
             }
         }
     }
