@@ -45,16 +45,10 @@ final class BoardRecognitionPipeline {
                     y: -sourceExtent.minY
                 ))
             let crops = try BoardImageGeometry.allIntersectionCrops(in: normalizedBoard)
-            guard let cgImage = ciContext.createCGImage(
-                normalizedBoard,
-                from: normalizedBoard.extent.integral
-            ) else {
-                throw PieceClassifierError.invalidCrop
-            }
-
             let job = RecognitionJob(
-                image: cgImage,
+                image: normalizedBoard,
                 crops: crops,
+                ciContext: ciContext,
                 sideToMove: sideToMove,
                 classifier: classifier,
                 stabilityTracker: stabilityTracker,
@@ -75,8 +69,9 @@ final class BoardRecognitionPipeline {
 
 private final class RecognitionJob {
     private let queue = DispatchQueue(label: "xiangqi.board-recognition-job", qos: .userInitiated)
-    private let image: CGImage
+    private let image: CIImage
     private let crops: [CGRect]
+    private let ciContext: CIContext
     private let sideToMove: String
     private let classifier: PieceClassifier
     private let stabilityTracker: BoardStabilityTracker
@@ -88,8 +83,9 @@ private final class RecognitionJob {
     private var finished = false
 
     init(
-        image: CGImage,
+        image: CIImage,
         crops: [CGRect],
+        ciContext: CIContext,
         sideToMove: String,
         classifier: PieceClassifier,
         stabilityTracker: BoardStabilityTracker,
@@ -98,6 +94,7 @@ private final class RecognitionJob {
     ) {
         self.image = image
         self.crops = crops
+        self.ciContext = ciContext
         self.sideToMove = sideToMove
         self.classifier = classifier
         self.stabilityTracker = stabilityTracker
@@ -119,7 +116,14 @@ private final class RecognitionJob {
         }
 
         let currentIndex = index
-        classifier.classify(image: image, cropRect: crops[currentIndex]) { [weak self] result in
+        let cropRect = crops[currentIndex].integral
+        let croppedImage = image.cropped(to: cropRect)
+        guard let cropCGImage = ciContext.createCGImage(croppedImage, from: cropRect) else {
+            fail(PieceClassifierError.invalidCrop)
+            return
+        }
+        let localBounds = CGRect(x: 0, y: 0, width: cropCGImage.width, height: cropCGImage.height)
+        classifier.classify(image: cropCGImage, cropRect: localBounds) { [weak self] result in
             guard let self else { return }
             self.queue.async {
                 guard !self.finished else { return }
