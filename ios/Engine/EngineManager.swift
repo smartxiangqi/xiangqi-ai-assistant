@@ -71,8 +71,7 @@ final class EngineManager {
     }
 
     /// Analyse one position. The callback is always delivered on the main queue.
-    /// FEN may be board-only or a full six-field FEN; board-only input defaults
-    /// to red-to-move for test positions only. Production must supply the real side.
+    /// Requires a complete six-field FEN so the side to move can never be guessed.
     func analyze(
         fen: String,
         depth: Int = 16,
@@ -189,16 +188,39 @@ final class EngineManager {
 
     private static func normalizeFEN(_ input: String) throws -> String {
         let fields = input.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-        guard let board = fields.first, board.split(separator: "/").count == 10 else {
+        guard fields.count == 6,
+              fields[1] == "w" || fields[1] == "b",
+              let halfmove = Int(fields[4]), halfmove >= 0,
+              let fullmove = Int(fields[5]), fullmove >= 1 else {
             throw XiangqiEngineError.invalidFEN
         }
 
-        if fields.count == 1 {
-            return "\(board) w - - 0 1"
-        }
-        guard fields.count == 6, fields[1] == "w" || fields[1] == "b" else {
+        let ranks = fields[0].split(separator: "/", omittingEmptySubsequences: false)
+        guard ranks.count == 10 else {
             throw XiangqiEngineError.invalidFEN
         }
+
+        let validPieces = Set("RNBAKCP rnbakcp".filter { $0 != " " })
+        for rank in ranks {
+            var files = 0
+            for character in rank {
+                if let emptyCount = character.wholeNumberValue {
+                    guard (1...9).contains(emptyCount) else {
+                        throw XiangqiEngineError.invalidFEN
+                    }
+                    files += emptyCount
+                } else {
+                    guard validPieces.contains(character) else {
+                        throw XiangqiEngineError.invalidFEN
+                    }
+                    files += 1
+                }
+            }
+            guard files == 9 else {
+                throw XiangqiEngineError.invalidFEN
+            }
+        }
+
         return fields.joined(separator: " ")
     }
 
