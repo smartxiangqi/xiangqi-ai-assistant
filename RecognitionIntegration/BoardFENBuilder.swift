@@ -51,7 +51,7 @@ enum XiangqiBoardFENBuilder {
                     throw PieceClassifierError.noClassification
                 }
 
-                if classification.label == .empty {
+                if classification.label.rawValue == "empty" {
                     emptyRun += 1
                     continue
                 }
