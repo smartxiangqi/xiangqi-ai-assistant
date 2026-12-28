@@ -31,3 +31,12 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             build
+      - name: Run iOS unit tests
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project XiangqiAssistant.xcodeproj \
+            -scheme XiangqiAssistant \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO \
+            test
