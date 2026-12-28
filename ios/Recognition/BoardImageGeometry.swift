@@ -31,7 +31,17 @@ struct BoardQuadrilateral {
             topLeft.y * topRight.x - topRight.y * bottomRight.x -
             bottomRight.y * bottomLeft.x - bottomLeft.y * topLeft.x
         ) / 2
-        guard area > 0.01 else { throw BoardGeometryError.invalidObservation }
+        let crosses = (0..<4).map { index -> CGFloat in
+            let a = points[index]
+            let b = points[(index + 1) % 4]
+            let c = points[(index + 2) % 4]
+            return (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
+        }
+        let allPositive = crosses.allSatisfy { $0 > 0.0001 }
+        let allNegative = crosses.allSatisfy { $0 < -0.0001 }
+        guard area > 0.01, allPositive || allNegative else {
+            throw BoardGeometryError.invalidObservation
+        }
 
         self.topLeft = topLeft
         self.topRight = topRight
