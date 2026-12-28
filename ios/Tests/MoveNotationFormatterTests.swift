@@ -28,6 +28,16 @@ final class XiangqiMoveNotationTests: XCTestCase {
         XCTAssertEqual(move.notation, "前车进一")
     }
 
+    func testRedPawnForwardMove() throws {
+        let fen = "4k4/9/9/9/9/4P4/9/9/9/4K4 w - - 0 1"
+        let move = try XiangqiMoveNotationFormatter.format(uciMove: "e5e4", fen: fen)
+        XCTAssertEqual(move.notation, "兵五进一")
+    }
+
+    func testRedPawnCannotMoveBackward() {
+        let fen = "4k4/9/9/9/9/4P4/9/9/9/4K4 w - - 0 1"
+        XCTAssertThrowsError(try XiangqiMoveNotationFormatter.format(uciMove: "e5e6", fen: fen))
+    }
     func testRejectsMoveForWrongSide() {
         let fen = "4k4/9/9/9/9/9/9/9/9/R3K4 b - - 0 1"
         XCTAssertThrowsError(try XiangqiMoveNotationFormatter.format(uciMove: "a9a8", fen: fen))
