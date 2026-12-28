@@ -9,7 +9,7 @@
 - `Recognition/ BoardFrameAnalyzer.swift`：早期 OCR 原型。\n- `Recognition/`：15 类 Core ML 分类、棋盘四角检测、透视校正、90 个交叉点裁剪、连续帧稳定性与 FEN 构建。\n- `Engine/ EngineManager.swift`：Pikafish UCI Swift 接口；未接入原生引擎时会明确报错，不会伪造分析结果。
 
 ## 生成与构建
-XcodeGen 配置已将 `Recognition/` 和 `Engine/` 纳入主 App target。识别模型 `PieceClassifier.mlmodel` 仍需训练并加入主 App target；Pikafish 原生 C++ bridge 与 NNUE 仍未提供。\n\n在 macOS 安装 Xcode 和 XcodeGen 后执行：
+XcodeGen 配置已将 `Recognition/` 和 `Engine/` 纳入主 App target。监控页现在会将最新广播帧交给 `BoardFrameRecognitionService`，并在稳定识别出完整 FEN 后调用 `EngineManager`；行棋方暂由用户手动选择。识别模型 `PieceClassifier.mlmodel` 仍需训练并加入主 App target；Pikafish 原生 C++ bridge 与 NNUE 仍未提供。\n\n在 macOS 安装 Xcode 和 XcodeGen 后执行：
 
 \`\`\`bash
 cd ios
