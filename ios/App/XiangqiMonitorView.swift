@@ -160,7 +160,13 @@ struct XiangqiMonitorView: View {
                 EngineManager.shared.analyze(fen: board.fen) { engineResult in
                     switch engineResult {
                     case .success(let analysis):
-                        engineText = "评分：\(analysis.score)（\(analysis.scorePerspective)）\n推荐走法：\(analysis.bestMove)\n搜索深度：\(analysis.depth)"
+                        let moveText: String
+                        if let notation = try? XiangqiMoveNotationFormatter.format(uciMove: analysis.bestMove, fen: board.fen) {
+                            moveText = "\(notation.notation)（\(notation.from) → \(notation.to)）"
+                        } else {
+                            moveText = "\(analysis.bestMove)（引擎坐标）"
+                        }
+                        engineText = "评分：\(analysis.score)（\(analysis.scorePerspective)）\n推荐走法：\(moveText)\n搜索深度：\(analysis.depth)"
                     case .failure(let error):
                         engineText = error.localizedDescription
                     }
