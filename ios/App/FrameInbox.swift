@@ -3,6 +3,13 @@ import Foundation
 import SwiftUI
 import UIKit
 
+private struct XiangqiFrameMetadata: Decodable {
+    let timestamp: TimeInterval
+    let width: Int
+    let height: Int
+    let frame: Int
+}
+
 @MainActor
 final class FrameInbox: ObservableObject {
     @Published private(set) var latestImage: UIImage?
@@ -12,16 +19,21 @@ final class FrameInbox: ObservableObject {
     @Published private(set) var errorMessage: String?
 
     private var timer: Timer?
-    private var lastSeenTimestamp: TimeInterval = 0
+    private var lastSeenFrame = -1
 
-    /// Call while the app is visible. Stop polling when the app leaves the foreground.
+    /// Poll only while the app is visible. The frame number in the atomic metadata
+    /// file is more reliable than filesystem modification time for rapid updates.
     func start(pollInterval: TimeInterval = 0.35) {
         stop()
         refreshStatus()
-        timer = Timer.scheduledTimer(withTimeInterval: pollInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.readLatestFrameIfChanged() }
+
+        let interval = min(max(pollInterval, 0.1), 2.0)
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.readLatestFrameIfChanged()
+            }
         }
-        timer?.tolerance = 0.08
+        timer?.tolerance = min(0.08, interval / 4)
         readLatestFrameIfChanged()
     }
 
@@ -37,32 +49,39 @@ final class FrameInbox: ObservableObject {
 
     private func readLatestFrameIfChanged() {
         refreshStatus()
-        guard let url = XiangqiAppGroup.frameURL else {
+
+        guard let frameURL = XiangqiAppGroup.frameURL,
+              let metadataURL = XiangqiAppGroup.metadataURL else {
             errorMessage = "App Group 未配置。请检查主 App 与广播扩展的权限和组 ID。"
             return
         }
 
         do {
-            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-            guard let modified = attributes[.modificationDate] as? Date else { return }
-            let timestamp = modified.timeIntervalSince1970
-            guard timestamp > lastSeenTimestamp else { return }
+            // SampleHandler writes the JPEG first and then atomically replaces metadata.
+            // A newer metadata frame number therefore signals a completed new frame.
+            let metadataData = try Data(contentsOf: metadataURL, options: [.mappedIfSafe])
+            let metadata = try JSONDecoder().decode(
+                XiangqiFrameMetadata.self,
+                from: metadataData
+            )
+            guard metadata.frame > lastSeenFrame else { return }
 
-            let data = try Data(contentsOf: url, options: [.mappedIfSafe])
-            guard let image = UIImage(data: data) else {
-                errorMessage = "最新帧不是有效图片。"
+            let imageData = try Data(contentsOf: frameURL, options: [.mappedIfSafe])
+            guard let image = UIImage(data: imageData) else {
+                errorMessage = "最新广播帧不是有效图片。"
                 return
             }
 
-            lastSeenTimestamp = timestamp
-            lastFrameDate = modified
+            lastSeenFrame = metadata.frame
+            lastFrameDate = Date(timeIntervalSince1970: metadata.timestamp)
             latestImage = image
             frameRevision = UUID()
             errorMessage = nil
         } catch {
-            // A missing file is normal before the first broadcast frame arrives.
-            if (error as NSError).code != NSFileReadNoSuchFileError {
-                errorMessage = error.localizedDescription
+            // Missing metadata/image is normal before the first complete broadcast frame.
+            let nsError = error as NSError
+            if nsError.code != NSFileReadNoSuchFileError {
+                errorMessage = "读取广播帧失败：\(error.localizedDescription)"
             }
         }
     }
