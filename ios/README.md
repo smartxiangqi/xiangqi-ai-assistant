@@ -6,10 +6,10 @@
 - `BroadcastUpload/ SampleHandler.swift`：ReplayKit Broadcast Upload Extension，按间隔采集视频帧并原子写入 App Group。
 - `Shared/ XiangqiAppGroup.swift`：主 App 与扩展共用的 App Group 标识及文件名。
 - `App/ FrameInbox.swift`：主 App 前台轮询最新帧，避免重复读取同一文件。
-- `Recognition/ BoardFrameAnalyzer.swift`：Vision 棋盘矩形定位与中文棋子 OCR 的初始识别器，输出候选 FEN。
+- `Recognition/ BoardFrameAnalyzer.swift`：早期 OCR 原型。\n- `Recognition/`：15 类 Core ML 分类、棋盘四角检测、透视校正、90 个交叉点裁剪、连续帧稳定性与 FEN 构建。\n- `Engine/ EngineManager.swift`：Pikafish UCI Swift 接口；未接入原生引擎时会明确报错，不会伪造分析结果。
 
 ## 生成与构建
-在 macOS 安装 Xcode 和 XcodeGen 后执行：
+XcodeGen 配置已将 `Recognition/` 和 `Engine/` 纳入主 App target。识别模型 `PieceClassifier.mlmodel` 仍需训练并加入主 App target；Pikafish 原生 C++ bridge 与 NNUE 仍未提供。\n\n在 macOS 安装 Xcode 和 XcodeGen 后执行：
 
 \`\`\`bash
 cd ios
@@ -24,7 +24,7 @@ open XiangqiAssistant.xcodeproj
 2. File > New > Target，添加 **Broadcast Upload Extension**。
 3. 将本目录 Swift 文件分别加入对应 target：
    - `XiangqiAppGroup.swift` 同时勾选主 App 与 Broadcast Upload Extension。
-   - `FrameInbox.swift`、`BoardFrameAnalyzer.swift` 只勾选主 App。
+   - `FrameInbox.swift`、`BoardFrameAnalyzer.swift`、`Recognition/`、`Engine/` 只编译进主 App。
    - `SampleHandler.swift` 只勾选 Broadcast Upload Extension。
 4. 在主 App 和 Broadcast Upload Extension 的 Signing & Capabilities 中都添加 App Groups，并勾选同一个组。
 5. 把 `XiangqiAppGroup.identifier` 改成你实际启用的 App Group ID（两个 target 必须一致）。
