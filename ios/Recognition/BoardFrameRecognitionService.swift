@@ -76,7 +76,7 @@ final class BoardFrameRecognitionService {
                 } catch {
                     self.stabilityTracker.ingestFailure()
                     self.releaseFrame()
-                    completion(.failure(error))
+                    self.callbackQueue.async { completion(.failure(error)) }
                 }
 
             case .failure(let error):
