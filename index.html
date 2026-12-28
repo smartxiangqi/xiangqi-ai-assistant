@@ -135,13 +135,23 @@ photo.addEventListener('change',function(){
 });
 
 function analyze(){
- document.getElementById('result').innerHTML=
- '<div>当前状态：界面测试完成</div>'+
- '<div>最佳走法：尚未接入棋力引擎</div>'+
- '<div>局势评分：尚未计算</div>'+
- '<div>后续变化：等待棋盘识别模块</div>';
- document.getElementById('floatText').textContent=
- '界面运行正常，等待接入 AI 引擎';
+  const result = document.getElementById('result');
+  const floatText = document.getElementById('floatText');
+
+  if (!result || !floatText) {
+    alert('分析面板初始化失败，请检查页面元素');
+    return;
+  }
+
+  result.innerHTML = `
+    <div>当前状态：分析功能正常运行</div>
+    <div>最佳走法：等待象棋引擎接入</div>
+    <div>局势评分：等待计算</div>
+    <div>后续变化：等待棋盘识别</div>
+  `;
+
+  floatText.textContent = 'AI 分析界面运行正常';
+  alert('测试成功！分析按钮已经正常运行。');
 }
 
 const panel=document.getElementById('floating');
