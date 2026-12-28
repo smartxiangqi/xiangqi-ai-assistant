@@ -6,6 +6,8 @@ enum XiangqiBoardError: LocalizedError {
     case missingBlackKing
     case duplicateKing
     case invalidSideToMove
+    case pieceCountExceeded(Character)
+    case kingOutsidePalace(Character)
 
     var errorDescription: String? {
         switch self {
@@ -19,6 +21,10 @@ enum XiangqiBoardError: LocalizedError {
             return "红帅或黑将数量异常。"
         case .invalidSideToMove:
             return "行棋方只能是 w 或 b。"
+        case .pieceCountExceeded(let piece):
+            return "棋子数量异常：\\(piece)。"
+        case .kingOutsidePalace(let king):
+            return "\\(king) 不在九宫范围内，棋盘方向或识别结果可能错误。"
         }
     }
 }
@@ -39,6 +45,9 @@ enum XiangqiBoardFENBuilder {
 
         var redKings = 0
         var blackKings = 0
+        var pieceCounts: [Character: Int] = [:]
+        var redKingSquare: (row: Int, column: Int)?
+        var blackKingSquare: (row: Int, column: Int)?
         var ranks: [String] = []
 
         for row in 0..<10 {
@@ -65,8 +74,15 @@ enum XiangqiBoardFENBuilder {
                     throw PieceClassifierError.noClassification
                 }
 
-                if character == "K" { redKings += 1 }
-                if character == "k" { blackKings += 1 }
+                pieceCounts[character, default: 0] += 1
+                if character == "K" {
+                    redKings += 1
+                    redKingSquare = (row, column)
+                }
+                if character == "k" {
+                    blackKings += 1
+                    blackKingSquare = (row, column)
+                }
                 rank.append(character)
             }
 
@@ -78,6 +94,28 @@ enum XiangqiBoardFENBuilder {
         guard blackKings > 0 else { throw XiangqiBoardError.missingBlackKing }
         guard redKings == 1 && blackKings == 1 else {
             throw XiangqiBoardError.duplicateKing
+        }
+
+        // Standard Xiangqi material limits: R2 N2 B2 A2 K1 C2 P5 per side.
+        let maximumCounts: [Character: Int] = [
+            "R": 2, "N": 2, "B": 2, "A": 2, "K": 1, "C": 2, "P": 5,
+            "r": 2, "n": 2, "b": 2, "a": 2, "k": 1, "c": 2, "p": 5
+        ]
+        for (piece, count) in pieceCounts {
+            if count > (maximumCounts[piece] ?? 0) {
+                throw XiangqiBoardError.pieceCountExceeded(piece)
+            }
+        }
+
+        // After orientation normalization, Red's palace is rows 7...9,
+        // Black's palace is rows 0...2; both use files 3...5.
+        if let king = redKingSquare,
+           !(7...9).contains(king.row) || !(3...5).contains(king.column) {
+            throw XiangqiBoardError.kingOutsidePalace("K")
+        }
+        if let king = blackKingSquare,
+           !(0...2).contains(king.row) || !(3...5).contains(king.column) {
+            throw XiangqiBoardError.kingOutsidePalace("k")
         }
 
         // Pikafish expects the complete six-field FEN.
