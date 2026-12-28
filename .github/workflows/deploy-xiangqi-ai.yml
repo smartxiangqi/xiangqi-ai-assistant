@@ -16,14 +16,14 @@ jobs:
     steps:
       - name: Checkout this project
         uses: actions/checkout@v4
-      - name: Apply iPhone Chinese app branding
-        run: node scripts/apply-iphone-branding.mjs
       - name: Checkout EngineXQ application source
         uses: actions/checkout@v4
         with:
           repository: kitsook/engineXQ
           ref: 4c4cd74d5dff720476c57289fc97eebad34199be
           path: upstream
+      - name: Apply iPhone Chinese app branding
+        run: node scripts/apply-iphone-branding.mjs
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
