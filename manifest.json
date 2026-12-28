@@ -1,0 +1,20 @@
+{
+  "name": "象棋 AI 助手",
+  "short_name": "象棋助手",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f1e8",
+  "theme_color": "#f5ead3",
+  "description": "中国象棋棋盘编辑、FEN 管理与 Pikafish 本地分析",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
