@@ -3,6 +3,52 @@ import CoreGraphics
 import Vision
 import Foundation
 
+
+/// Four corners in Vision normalized coordinates (origin at lower-left).
+/// The points must be ordered around the board, not crossed.
+struct BoardQuadrilateral {
+    let topLeft: CGPoint
+    let topRight: CGPoint
+    let bottomRight: CGPoint
+    let bottomLeft: CGPoint
+
+    init(
+        topLeft: CGPoint,
+        topRight: CGPoint,
+        bottomRight: CGPoint,
+        bottomLeft: CGPoint
+    ) throws {
+        let points = [topLeft, topRight, bottomRight, bottomLeft]
+        guard points.allSatisfy({
+            $0.x.isFinite && $0.y.isFinite &&
+            (0...1).contains($0.x) && (0...1).contains($0.y)
+        }) else {
+            throw BoardGeometryError.invalidObservation
+        }
+        let area = abs(
+            topLeft.x * topRight.y + topRight.x * bottomRight.y +
+            bottomRight.x * bottomLeft.y + bottomLeft.x * topLeft.y -
+            topLeft.y * topRight.x - topRight.y * bottomRight.x -
+            bottomRight.y * bottomLeft.x - bottomLeft.y * topLeft.x
+        ) / 2
+        guard area > 0.01 else { throw BoardGeometryError.invalidObservation }
+
+        self.topLeft = topLeft
+        self.topRight = topRight
+        self.bottomRight = bottomRight
+        self.bottomLeft = bottomLeft
+    }
+
+    init(observation: VNRectangleObservation) throws {
+        try self.init(
+            topLeft: observation.topLeft,
+            topRight: observation.topRight,
+            bottomRight: observation.bottomRight,
+            bottomLeft: observation.bottomLeft
+        )
+    }
+}
+
 enum BoardGeometryError: LocalizedError {
     case invalidObservation
     case perspectiveCorrectionUnavailable
@@ -33,6 +79,13 @@ enum BoardImageGeometry {
         image: CIImage,
         observation: VNRectangleObservation
     ) throws -> CIImage {
+        try rectify(image: image, quadrilateral: BoardQuadrilateral(observation: observation))
+    }
+
+    static func rectify(
+        image: CIImage,
+        quadrilateral: BoardQuadrilateral
+    ) throws -> CIImage {
         let extent = image.extent.integral
         guard extent.width > 0, extent.height > 0 else {
             throw BoardGeometryError.invalidBoardExtent
@@ -50,13 +103,13 @@ enum BoardImageGeometry {
         }
 
         filter.setValue(image, forKey: kCIInputImageKey)
-        filter.setValue(CIVector(cgPoint: imagePoint(observation.topLeft)),
+        filter.setValue(CIVector(cgPoint: imagePoint(quadrilateral.topLeft)),
                         forKey: "inputTopLeft")
-        filter.setValue(CIVector(cgPoint: imagePoint(observation.topRight)),
+        filter.setValue(CIVector(cgPoint: imagePoint(quadrilateral.topRight)),
                         forKey: "inputTopRight")
-        filter.setValue(CIVector(cgPoint: imagePoint(observation.bottomRight)),
+        filter.setValue(CIVector(cgPoint: imagePoint(quadrilateral.bottomRight)),
                         forKey: "inputBottomRight")
-        filter.setValue(CIVector(cgPoint: imagePoint(observation.bottomLeft)),
+        filter.setValue(CIVector(cgPoint: imagePoint(quadrilateral.bottomLeft)),
                         forKey: "inputBottomLeft")
 
         guard let corrected = filter.outputImage else {
