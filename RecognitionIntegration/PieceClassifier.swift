@@ -74,8 +74,9 @@ enum PieceClassifierError: LocalizedError {
     }
 }
 
-/// Runtime wrapper. Add the trained PieceClassifier.mlmodel to the app target.
-/// Xcode generates the PieceClassifier Swift model type from that resource.
+/// Runtime wrapper. Add the trained PieceClassifier.mlmodel to the app or
+/// broadcast-extension target. This implementation loads MLModel dynamically;
+/// it does not depend on Xcode-generated model classes.
 final class PieceClassifier {
     static let shared = PieceClassifier()
 
