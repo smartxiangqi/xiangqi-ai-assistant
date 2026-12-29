@@ -1,7 +1,7 @@
 import Foundation
 
 /// In-process UCI transport backed by the C++ Pikafish bridge.
-/// Add a properly licensed NNUE file named PikafishNetwork.nnue to the app bundle.
+/// Add a properly licensed NNUE file named pikafish.nnue to the app bundle.
 final class PikafishNativeTransport: PikafishTransport {
     private let networkURL: URL
     private var handle: PikaEngineHandle?
