@@ -8,15 +8,18 @@ on:
   pull_request:
     paths:
       - "ios/**"
+      - "scripts/bootstrap-pikafish-ios.sh"
       - ".github/workflows/ios-build.yml"
   workflow_dispatch:
 
 jobs:
   simulator-build:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Bootstrap pinned Pikafish source
+        run: bash scripts/bootstrap-pikafish-ios.sh
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
