@@ -36,6 +36,8 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Engine/PikafishBridge.h
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+    resources:
+      - path: Engine/Resources
     dependencies:
       - target: XiangqiBroadcastUpload
         embed: true
