@@ -5,10 +5,15 @@ struct XiangqiAssistantApp: App {
     init() {
         // The network is intentionally not redistributed by this repository.
         // Add a properly licensed offline NNUE file to the app bundle to enable analysis.
-        if let networkURL = Bundle.main.url(
+        let networkURL = Bundle.main.url(
             forResource: "pikafish",
             withExtension: "nnue"
-        ) {
+        ) ?? Bundle.main.url(
+            forResource: "pikafish",
+            withExtension: "nnue",
+            subdirectory: "Resources"
+        )
+        if let networkURL {
             EngineManager.shared.configure(
                 transport: PikafishNativeTransport(networkURL: networkURL)
             )
