@@ -1,6 +1,7 @@
 #include "PikafishBridge.h"
 
 #include <condition_variable>
+#include <cstdlib>
 #include <chrono>
 #include <cstring>
 #include <deque>
