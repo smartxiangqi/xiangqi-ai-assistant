@@ -7,6 +7,7 @@
 #include <deque>
 #include <filesystem>
 #include <memory>
+#include <sstream>
 #include <mutex>
 #include <new>
 #include <streambuf>
@@ -133,12 +134,17 @@ struct EngineBridge {
             Stockfish::Attacks::init();
             Stockfish::Position::init();
 
-            std::vector<char> executable(networkPath.begin(), networkPath.end());
+            // argv[0] is used to resolve Pikafish's binary directory. Configure
+            // EvalFile explicitly instead of relying on a bundled default name.
+            const std::string executablePath = "/Applications/XiangqiAssistant.app/XiangqiAssistant";
+            std::vector<char> executable(executablePath.begin(), executablePath.end());
             executable.push_back(0);
             char *arguments[] = {executable.data(), nullptr};
             Stockfish::CommandLine commandLine(1, arguments);
             Stockfish::UCIEngine engine(std::move(commandLine));
             Stockfish::Tune::init(engine.engine_options());
+            std::istringstream networkOption("name EvalFile value " + networkPath);
+            engine.engine_options().setoption(networkOption);
             engine.loop();
         } catch (const std::exception &error) {
             output.push(std::string("info string native bridge exception: ") + error.what());
