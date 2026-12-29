@@ -136,7 +136,7 @@ struct EngineBridge {
 
             // argv[0] is used to resolve Pikafish's binary directory. Configure
             // EvalFile explicitly instead of relying on a bundled default name.
-            const std::string executablePath = "/Applications/XiangqiAssistant.app/XiangqiAssistant";
+            const std::string executablePath = networkPath;
             std::vector<char> executable(executablePath.begin(), executablePath.end());
             executable.push_back(0);
             char *arguments[] = {executable.data(), nullptr};
