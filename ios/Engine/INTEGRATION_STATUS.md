@@ -7,7 +7,7 @@
 - PikafishNativeTransport.swift connects the C ABI to the Swift PikafishTransport protocol.
 - scripts/bootstrap-pikafish-ios.sh checks out official Pikafish revision 4c17cee11f888ae1d48a9494f2e2239f019f0a1f.
 - XcodeGen includes the pinned engine sources and excludes the command-line main.cpp and x86-only assembly source.
-- The app activates the native transport only when PikafishNetwork.nnue is present in the app bundle.
+- The app activates the native transport only when pikafish.nnue is present in the app bundle.
 - ios/Tests/EngineManagerTests.swift uses a deterministic fake transport. These tests validate the Swift UCI adapter, not real engine strength or native bridge operation.
 
 ## Remaining validation and assets
