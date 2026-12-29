@@ -6,8 +6,13 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    CLANG_CXX_LANGUAGE_STANDARD: "c++17"
     TARGETED_DEVICE_FAMILY: "1"
     CODE_SIGN_STYLE: Automatic
+    HEADER_SEARCH_PATHS:
+      - $(inherited)
+      - $(SRCROOT)/ThirdParty/Pikafish/src
+      - $(SRCROOT)/ThirdParty/Pikafish/src/external
 targets:
   XiangqiAssistant:
     type: application
@@ -19,10 +24,16 @@ targets:
       - path: Engine
         excludes:
           - App.entitlements
+      - path: ThirdParty/Pikafish/src
+        excludes:
+          - main.cpp
+          - external/decompress/huf_decompress_amd64.S
+          - universal/**
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.xiangqiassistant
         CODE_SIGN_ENTITLEMENTS: App/App.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Engine/PikafishBridge.h
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
     dependencies:
