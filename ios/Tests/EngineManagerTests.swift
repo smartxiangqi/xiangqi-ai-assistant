@@ -95,6 +95,16 @@ final class EngineManagerTests: XCTestCase {
         XCTAssertFalse(transport.didStart)
     }
 
+    func testMoveNotationFormatsRedKingAdvance() throws {
+        let move = try XiangqiMoveNotationFormatter.format(
+            uciMove: "e9e8",
+            fen: validFEN
+        )
+        XCTAssertEqual(move.notation, "帅五进一")
+        XCTAssertEqual(move.from, "e9")
+        XCTAssertEqual(move.to, "e8")
+    }
+
     func testAnalyzeReportsMissingNativeTransport() {
         let manager = EngineManager(transport: nil)
         let completed = expectation(description: "missing transport completion")
