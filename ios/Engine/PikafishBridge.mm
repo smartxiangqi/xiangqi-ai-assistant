@@ -113,11 +113,11 @@ private:
 struct EngineBridge {
     LineQueue input;
     LineQueue output;
+    std::string networkPath;
     std::thread worker;
     bool started = false;
 
-    explicit EngineBridge(const std::string &networkPath) {
-        input.push("setoption name EvalFile value " + networkPath);
+    explicit EngineBridge(const std::string &path) : networkPath(path) {
         worker = std::thread([this] { run(); });
         started = true;
     }
@@ -132,8 +132,9 @@ struct EngineBridge {
             Stockfish::Attacks::init();
             Stockfish::Position::init();
 
-            char executable[] = "pikafish";
-            char *arguments[] = {executable, nullptr};
+            std::vector<char> executable(networkPath.begin(), networkPath.end());
+            executable.push_back(0);
+            char *arguments[] = {executable.data(), nullptr};
             Stockfish::CommandLine commandLine(1, arguments);
             Stockfish::UCIEngine engine(std::move(commandLine));
             Stockfish::Tune::init(engine.engine_options());
