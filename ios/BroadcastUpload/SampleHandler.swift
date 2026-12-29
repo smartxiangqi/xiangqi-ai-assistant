@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 final class SampleHandler: RPBroadcastSampleHandler {
     private let frameQueue = DispatchQueue(label: "xiangqi.broadcast.frame-writer", qos: .utility)
     private let ciContext = CIContext(options: [.cacheIntermediates: false])
+    private let stateLock = NSLock()
     private var frameCount = 0
     private var isWritingFrame = false
 
@@ -35,17 +36,27 @@ final class SampleHandler: RPBroadcastSampleHandler {
     ) {
         guard sampleBufferType == .video else { return }
 
+        stateLock.lock()
         frameCount += 1
-        guard frameCount % sampleEveryNFrames == 0 else { return }
-        guard !isWritingFrame else { return }
-        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let currentFrame = frameCount
+        let shouldProcess = currentFrame % sampleEveryNFrames == 0 && !isWritingFrame
+        if shouldProcess {
+            isWritingFrame = true
+        }
+        stateLock.unlock()
 
-        isWritingFrame = true
+        guard shouldProcess,
+              let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+
         let timestamp = Date().timeIntervalSince1970
 
         frameQueue.async { [weak self] in
             guard let self else { return }
-            defer { self.isWritingFrame = false }
+            defer {
+                self.stateLock.lock()
+                self.isWritingFrame = false
+                self.stateLock.unlock()
+            }
 
             autoreleasepool {
                 let source = CIImage(cvPixelBuffer: pixelBuffer)
@@ -96,7 +107,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
                         "timestamp": timestamp,
                         "width": cgImage.width,
                         "height": cgImage.height,
-                        "frame": self.frameCount
+                        "frame": currentFrame
                     ]
                     let metadataData = try JSONSerialization.data(
                         withJSONObject: metadata,

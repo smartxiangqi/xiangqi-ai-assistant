@@ -6,8 +6,13 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    CLANG_CXX_LANGUAGE_STANDARD: "c++17"
     TARGETED_DEVICE_FAMILY: "1"
     CODE_SIGN_STYLE: Automatic
+    HEADER_SEARCH_PATHS:
+      - $(inherited)
+      - $(SRCROOT)/ThirdParty/Pikafish/src
+      - $(SRCROOT)/ThirdParty/Pikafish/src/external
 targets:
   XiangqiAssistant:
     type: application
@@ -15,14 +20,24 @@ targets:
     sources:
       - path: Shared/XiangqiAppGroup.swift
       - path: App
+      - path: Recognition
+      - path: Engine
         excludes:
           - App.entitlements
+      - path: ThirdParty/Pikafish/src
+        excludes:
+          - main.cpp
+          - external/decompress/huf_decompress_amd64.S
+          - universal/**
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.xiangqiassistant
         CODE_SIGN_ENTITLEMENTS: App/App.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Engine/PikafishBridge.h
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+    resources:
+      - path: Engine/Resources
     dependencies:
       - target: XiangqiBroadcastUpload
         embed: true
@@ -43,3 +58,23 @@ targets:
         CODE_SIGN_ENTITLEMENTS: BroadcastUpload/BroadcastUpload.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
+  XiangqiAssistantTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: XiangqiAssistant
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.xiangqiassistant.tests
+schemes:
+  XiangqiAssistant:
+    build:
+      targets:
+        XiangqiAssistant: all
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - XiangqiAssistantTests

@@ -1,20 +1,25 @@
 name: iOS source build
 
+concurrency:
+  group: xiangqi-ios-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
-  push:
-    paths:
-      - "ios/**"
-      - ".github/workflows/ios-build.yml"
   pull_request:
     paths:
       - "ios/**"
+      - "scripts/bootstrap-pikafish-ios.sh"
       - ".github/workflows/ios-build.yml"
+  workflow_dispatch:
 
 jobs:
   simulator-build:
-    runs-on: macos-15
+    runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Bootstrap pinned Pikafish source
+        run: bash scripts/bootstrap-pikafish-ios.sh
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
@@ -31,3 +36,26 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             build
+      - name: Run iOS unit tests
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project XiangqiAssistant.xcodeproj \
+            -scheme XiangqiAssistant \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
+  dataset-validator-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check validator syntax
+        run: python -m py_compile tools/validate_xiangqi_dataset.py tools/tests/test_validate_xiangqi_dataset.py
+      - name: Run dataset validator unit tests
+        run: python -m unittest discover -s tools/tests -v
